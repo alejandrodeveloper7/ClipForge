@@ -1,0 +1,10 @@
+{
+  "name": "clipforge",
+  "private": true,
+  "type": "module",
+  "description": "Dev scripts only. The app has no npm dependencies.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "dev": "node scripts/dev-server.mjs"
+  }
+}

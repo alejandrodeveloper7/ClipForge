@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipForge</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="toolbar">
+  <div class="brand"><span class="logo"></span>ClipForge</div>
+  <button id="btnOpen" title="Open a video (Ctrl+O)"><i class="ic ic-open"></i>Open video</button>
+  <div class="file-info"><span class="nm" id="fileName"></span><span class="sz" id="fileMeta"></span></div>
+  <div class="spacer"></div>
+  <div class="seg" id="viewSeg" hidden>
+    <button data-v="source" class="on">Source</button>
+    <button data-v="result" title="The file as it will be exported, in a loop">Result</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="center">
+    <div class="stage" id="stage">
+      <div class="frame" id="frame" hidden>
+        <video id="video" preload="auto"></video>
+        <div class="crop" id="crop">
+          <i data-h="nw"></i><i data-h="n"></i><i data-h="ne"></i><i data-h="e"></i><i data-h="se"></i><i data-h="s"></i><i data-h="sw"></i><i data-h="w"></i>
+          <span class="crop-size" id="cropSize"></span>
+        </div>
+      </div>
+      <div class="result" id="result" hidden></div>
+      <div class="empty" id="empty">
+        <div class="drop-card" id="dropCard">
+          <div class="drop-icon"></div>
+          <h2>Drop a video</h2>
+          <p>or <a href="#" id="emptyBrowse">browse for one</a></p>
+          <p class="small">MP4, MKV, MOV, WebM, AVI… from OBS, Unity Recorder, Kdenlive or your phone</p>
+        </div>
+      </div>
+      <div class="loading-note" id="loadingNote" hidden><span class="spinner on"></span><span id="loadingText"></span></div>
+      <div class="drop-overlay" id="dropOverlay"><div>Drop to open</div></div>
+    </div>
+    <div class="editor" id="editor">
+      <div class="transport">
+        <button class="icon" id="btnPlay" title="Play the selection in a loop (Space)"><i class="ic ic-play"></i></button>
+        <span class="time" id="now">0:00.00</span>
+        <div class="tb-sep"></div>
+        <button id="btnIn" title="Start the clip here (I)">Set start</button>
+        <input id="inTime" class="t" spellcheck="false" aria-label="Clip start" title="Start of the clip">
+        <span class="dim">to</span>
+        <input id="outTime" class="t" spellcheck="false" aria-label="Clip end" title="End of the clip">
+        <button id="btnOut" title="End the clip here (O)">Set end</button>
+        <span class="sz" id="clipLen"></span>
+        <div class="spacer"></div>
+        <button id="btnZoomSel" title="Zoom the timeline to the selection (Z). The wheel also zooms.">Zoom to clip</button>
+        <button id="btnZoomAll" title="Show the whole video in the timeline">Whole video</button>
+        <button id="btnSelAll" title="Select the whole video (Ctrl+A)">Select all</button>
+      </div>
+      <div class="timeline" id="timeline">
+        <canvas id="strip"></canvas>
+        <div class="shade" id="shadeL"></div><div class="shade" id="shadeR"></div>
+        <div class="sel" id="sel"><i class="grip l" data-g="in"></i><i class="grip r" data-g="out"></i></div>
+        <div class="playhead" id="playhead"></div>
+      </div>
+      <div class="ruler"><span id="viewA"></span><span id="viewB"></span></div>
+    </div>
+  </section>
+
+  <aside class="panel right" id="panel">
+    <div class="scroll">
+      <div class="card">
+        <div class="card-title">Format</div>
+        <div class="seg wide" id="formatSeg"><button data-f="gif">GIF</button><button data-f="mp4" title="Short video, with sound">MP4</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Area</div>
+        <div class="seg wide" id="aspectSeg">
+          <button data-a="full" title="The whole image">Full</button><button data-a="free" title="Any rectangle: drag it on the video">Free</button>
+          <button data-a="16:9">16:9</button><button data-a="1:1">1:1</button><button data-a="9:16" title="Vertical, for shorts">9:16</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Quality</div>
+        <div class="srow"><span class="lab">Width</span><select id="width"></select></div>
+        <div class="srow"><span class="lab">Frame rate</span><select id="fps"></select></div>
+        <div class="srow" data-only="gif"><span class="lab">Colors</span><select id="colors"><option>256</option><option>128</option><option>64</option><option>32</option></select></div>
+        <div class="srow" data-only="gif"><span class="lab" title="How missing colors are simulated">Dithering</span>
+          <select id="dither"><option value="smooth">Smooth</option><option value="pattern">Pattern (often smaller)</option><option value="off">Off (flat art)</option></select></div>
+        <label class="check" data-only="mp4"><input type="checkbox" id="audio"> Keep the sound</label>
+      </div>
+      <div class="card">
+        <div class="card-title">Maximum size</div>
+        <div class="srow"><select id="max"><option value="0">No limit</option><option value="3">3 MB</option><option value="5">5 MB</option><option value="10">10 MB</option><option value="20">20 MB</option><option value="custom">Other…</option></select>
+          <span class="inline" id="customMax" hidden><input id="maxMB" type="number" min="0.1" step="0.5" value="8"> MB</span></div>
+        <div class="sz">Quality goes down only as much as needed.</div>
+      </div>
+      <div class="card" id="exportsCard" hidden>
+        <div class="card-title">Exported</div>
+        <div class="exports" id="exports"></div>
+      </div>
+    </div>
+    <div class="panel-foot">
+      <div class="summary"><span id="outInfo"></span><b id="estimate"></b></div>
+      <div class="note" id="note" hidden></div>
+      <div class="progress" id="progress" hidden><div class="bar"><div id="bar"></div></div><span class="sz" id="progressText"></span></div>
+      <div class="actions">
+        <button id="btnPreview" title="Make the file and play it here before saving (Ctrl+P)">Preview</button>
+        <button id="btnExport" class="primary" title="Save the clip (Ctrl+E)"><i class="ic ic-export"></i>Export</button>
+        <button id="btnCancel" hidden>Cancel</button>
+      </div>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="toast" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

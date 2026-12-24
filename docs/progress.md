@@ -1,0 +1,30 @@
+# Progress
+
+_Last updated: 2026-12-24 · Version: 0.1.0 (phase 1: from a video to a GIF or clip)_
+
+## State
+Phase 1 is complete in code. The UI was checked in headless Chromium through the dev server with a real ffmpeg
+(open, time, area, preview, size limit, cancel, export, unsupported format). The jobs are tested in CI with the
+ffmpeg.exe that ships. The native window still needs a check on Windows.
+
+## Done (v0.1.0)
+- Open by button or drop. Formats the webview cannot play get a light preview copy; exports always use the original.
+- Time: timeline with thumbnails, wheel zoom, two grips, typed times, I / O keys, frame steps, looped playback.
+- Area: Full, Free (draw, move, resize), 16:9, 1:1, 9:16.
+- GIF: width, frame rate, colors, dithering, size estimate while editing. MP4: width, frame rate, sound.
+- Maximum size: lowers quality only as needed; if it cannot fit, says which length would.
+- Preview of the real file in a loop; Export reuses it when nothing changed. Several clips per video, "Show" in Explorer.
+
+## Next steps
+Phase 1 polish:
+- Pixel art option (nearest-neighbour scaling, exact palette).
+- Drag an exported file straight out of the app.
+
+Phase 2, record Unity's Game view (takes of 1 to 4 minutes, ready for a video editor):
+- Start with a technical test of a small Unity package that sends the Game view at a fixed size, whatever the editor layout.
+- Optional mouse cursor, game sound that is still heard while recording.
+- Constant frame rate MP4. Open questions: FMOD / Wwise sound, and whether to record the whole editor too.
+
+Phase 3: record other windows and builds, last 30 seconds, profiles per game, markers, find a loop, weight map.
+Phase 4: per-network presets and limits, logo.
+Out of scope: multi-track editing, transitions, music, and publishing to networks.

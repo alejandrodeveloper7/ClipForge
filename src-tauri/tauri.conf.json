@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ClipForge",
+  "version": "0.1.0",
+  "identifier": "com.clipforge.app",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null,
+      "assetProtocol": { "enable": true, "scope": [] }
+    }
+  },
+  "bundle": {
+    "active": false,
+    "publisher": "alejandrodeveloper7",
+    "copyright": "Copyright (c) 2026 alejandrodeveloper7",
+    "shortDescription": "GIFs and short clips from game videos",
+    "longDescription": "ClipForge turns recorded videos into GIFs and short MP4 clips: pick the time, the area and the maximum file size.",
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
+}

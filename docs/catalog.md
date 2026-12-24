@@ -1,0 +1,61 @@
+# Catalog – what exists (check here before creating anything)
+
+Keep this in sync with the code, in the same commit.
+
+## Dependencies
+| Name | Version | Where | Why |
+|---|---|---|---|
+| tauri | 2 (`custom-protocol`, `protocol-asset`) | Rust | Window, IPC, serving the video to the webview |
+| tauri-build | 2 | Rust build | Codegen, Windows resources |
+| tauri-plugin-dialog | 2 | Rust + `T.dialog` | Open / save dialogs |
+| serde | 1 | Rust | Command results |
+| FFmpeg | 8.1.2 essentials (gyan.dev), GPL v3 | `ffmpeg.exe` in the zip, downloaded by CI | Decode, encode (D-002) |
+| rcedit | v2.0.0 | CI only | FileDescription on the exe |
+
+## Rust commands (`src-tauri/src/main.rs`), mirrored in `scripts/node-host.mjs`
+| Command | Signature | Notes |
+|---|---|---|
+| `ffmpeg` | `(id, args) → {ok, log}` | Emits `ffmpeg-progress {id, seconds}`; log = last 64 KB |
+| `cancel` | `(id)` | Kills that job |
+| `temp_dir` | `() → path` | This run's work folder |
+| `file_size` | `(path) → number \| null` | null = does not exist |
+| `copy_file` | `(from, to)` | Final save |
+| `move_temp`, `remove_temp` | `(from, to)`, `(path)` | Refuse paths outside the work folder |
+| `allow_media` | `(path)` | Allows one file in the asset protocol |
+| `reveal` | `(path)` | Explorer with the file selected |
+
+Helpers: `ffmpeg_path`, `command` (no console window), `work_dir`, `in_work_dir`, `portable_data_dir`.
+
+## Planning (`src/plan.js`) – pure
+| Export | Purpose |
+|---|---|
+| `MB`, `MIN_CLIP`, `GIF_FPS`, `MIN_GIF_WIDTH`, `ASPECTS`, `DITHER` | Constants |
+| `clamp`, `even` | Number helpers |
+| `formatTime(t, decimals)`, `parseTime(text)`, `clampRange(a, b, duration, moved)` | Times and selection |
+| `probeArgs(path)`, `parseProbe(log)` | → `{duration, w, h, fps, codec, audio}` or null |
+| `fullCrop`, `aspectCrop`, `moveCrop`, `resizeCrop` | Crop rectangles in source pixels |
+| `outSize(crop, width)` | Even output size, never enlarged; 0 = original |
+| `paletteArgs`, `gifArgs`, `mp4Args`, `mp4PassArgs`, `proxyArgs` | ffmpeg arguments |
+| `shrinkGif(s, crop, share)`, `nextShare(tries, max)` | GIF size search (D-004) |
+| `mp4Plan(job, s, max, safety)` | Bitrates and width for a size |
+| `gifEstimate(first, samples, frames)`, `formatSize(bytes)` | Estimate and display |
+| `baseName`, `dirName`, `exportName` | File names |
+
+## Encoding (`src/encoder.js`)
+`render(io, job, settings, max, out, {onProgress, onNote}) → {path, size, w, h, fps}` · `estimateGif(io, job, s) → bytes` ·
+`class TooBig {seconds}`. `io = {run, size, temp, remove, move}`; `job = {path, w, h, fps, audio, in, out, crop}`.
+
+## Platform (`src/host.js`)
+`IS_TAURI`, `VIDEO_EXTS`, `Cancelled`, `ffmpeg(args, {signal, duration, onProgress, anyExit})`, `tempDir`, `fileSize`, `copyFile`,
+`moveFile`, `removeTemp`, `reveal`, `mediaUrl`, `pickVideo`, `pickSave`, `onDrop`.
+
+## UI patterns (`src/app.js`, `src/styles.css`)
+- `changed()` after anything that alters the output; `jobKey()` says if a result is still valid.
+- `drag(el, start)`: pointer drag; `start` returns the move handler. Used by grips, timeline and crop.
+- `setBusy(ctl)`, `makeResult()`, `toast(msg, err)`, `loading(text)`, `debounce`, `fillSelect(el, items, value)`.
+- `.card` + `.card-title`, `.srow` + `.lab`, `.seg` / `.seg.wide`, `button.primary`, `button.icon`, `.ic-*` masks, `.drop-card`.
+- `data-only="gif|mp4"` shows a control for one format.
+- Colors: MapForge's variables plus `--hot` (logo) and `--shade` (outside the crop and the selection).
+
+## Dev
+`npm run dev` (`scripts/dev-server.mjs`): localhost only, `?open=/path` opens a video, `window.__clipforge` exposes `{S, openVideo}`.

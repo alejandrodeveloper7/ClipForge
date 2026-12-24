@@ -1,0 +1,35 @@
+# Decisions
+
+Format: **ID · date · title** – decision, why, alternatives rejected. Never delete; mark superseded.
+
+**D-001 · 2026-12-24 · Same stack as MapForge and HueGroups: Tauri 2 + plain ES modules**
+CI release, exe metadata, manifest, portable folder, look and docs harness are reused.
+
+**D-002 · 2026-12-24 · Bundle ffmpeg.exe instead of decoding in the webview**
+OBS writes MKV, Unity writes MP4 or WebM, phones write HEVC; ffmpeg reads them all, cuts on exact frames, and makes both
+GIF and H.264 with sound. Cost: about 36 MB in the zip. It runs as a separate, unmodified program, so its GPL v3 does not
+reach the app's code; the license and a link to the source ship with it. Pinned by version and SHA-256 in the workflow.
+Rejected: `<video>` + WebCodecs (tiny, but needs our own demuxer, muxer and GIF encoder, and depends on the PC's codecs);
+gifski (AGPL or paid, GIF only); ffprobe (100 MB more: `ffmpeg -i` prints what we need).
+
+**D-003 · 2026-12-24 · GIF in two runs (palette file, then GIF)**
+The usual single command with `split` keeps every frame in memory until the palette is ready, gigabytes on long clips.
+
+**D-004 · 2026-12-24 · Size limit = search on one number**
+`share` is the fraction of pixels per second kept. Frame rate, width and colors follow from it, so the search is one
+dimension and ends in a few tries, started from the estimate. Floors: 240 px and 10 fps; under them it stops and says
+which length would fit instead of delivering an ugly GIF. Limits are decimal MB, the strict reading.
+
+**D-005 · 2026-12-24 · Preview copy only for the player**
+When the webview cannot play a file, a VP8 WebM copy (720p at most) is made for playback. Exports always read the original.
+VP8 because every Chromium plays it, including the test one.
+
+**D-006 · 2026-12-24 · Dev server with the real ffmpeg**
+`scripts/node-host.mjs` implements the Rust commands in Node, so the whole UI can be driven on Linux. It binds to localhost and
+checks the Host header, because it can read files.
+
+**D-007 · 2026-12-24 · Files are allowed one by one in the asset protocol**
+The scope in tauri.conf.json is empty and `allow_media` adds the opened file, instead of exposing every disk.
+
+**D-008 · 2026-12-24 · Releases publish themselves on merge to main**
+Same as MapForge D-011: bump the version and merge; CI creates the tag and the release.
