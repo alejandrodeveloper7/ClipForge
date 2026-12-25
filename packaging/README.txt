@@ -21,6 +21,9 @@ How to use
 Keys: Space play, I / O start / end, arrows one frame (Shift: 1 second), Home / End, Z zoom to clip,
 Ctrl+O open, Ctrl+P preview, Ctrl+E export, Ctrl+A whole video.
 
+License
+ClipForge is under the MIT License (LICENSE.txt). The libraries built into it are listed in THIRD-PARTY-NOTICES.txt.
+
 Third-party software
 ffmpeg.exe is FFmpeg (https://ffmpeg.org), an unmodified "essentials" build from https://www.gyan.dev/ffmpeg/builds/,
 under the GNU GPL v3 (ffmpeg-LICENSE.txt). It is a separate program that ClipForge runs.

@@ -62,3 +62,6 @@ Helpers: `ffmpeg_path`, `command` (no console window), `work_dir`, `in_work_dir`
 
 `node scripts/demo/make.mjs`: makes `docs/images/` (needs Playwright and ffmpeg). `scripts/demo/scene.js` exports `scene(g, t)`, the
 original demo game drawn on a canvas.
+
+`node scripts/notices.mjs <output.txt>`: writes the license notices of the Rust crates in the exe (D-010). CI only; needs cargo.
+`packaging/licenses/` holds the license of the WebView2 loader, which its crate leaves out.

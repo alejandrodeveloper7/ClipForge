@@ -44,7 +44,7 @@ ClipForge.exe (Rust, Tauri 2)             WebView2 window (src/)
 src/            index.html, styles.css, app.js, host.js, encoder.js, plan.js
 src-tauri/      Cargo.toml, Cargo.lock, build.rs, tauri.conf.json, windows-app-manifest.xml, capabilities/, icons/, src/main.rs
 tests/          plan.test.mjs (pure), encoder.test.mjs (real ffmpeg, generated video)
-scripts/        node-host.mjs, dev-server.mjs, cross-windows-gnu.toml, demo/ (README images)
+scripts/        node-host.mjs, dev-server.mjs, cross-windows-gnu.toml, notices.mjs, demo/ (README images)
 docs/images/    hero.gif, screenshot.png
 packaging/      README.txt (goes into the zip)
 .github/workflows/build-release.yml

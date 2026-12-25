@@ -91,6 +91,9 @@ jobs:
           Copy-Item src-tauri/target/release/clipforge.exe dist/ClipForge/ClipForge.exe
           Copy-Item $env:FFMPEG dist/ClipForge/ffmpeg.exe
           Copy-Item "$env:FFMPEG_DIR/LICENSE" dist/ClipForge/ffmpeg-LICENSE.txt
+          Copy-Item LICENSE dist/ClipForge/LICENSE.txt
+          node scripts/notices.mjs dist/ClipForge/THIRD-PARTY-NOTICES.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Could not write the license notices' }
           (Get-Content packaging/README.txt -Raw).Replace('{{VERSION}}', $v) | Set-Content dist/ClipForge/README.txt -NoNewline
           $zip = "ClipForge-$v-portable-win64.zip"
           Compress-Archive -Path dist/ClipForge -DestinationPath "dist/$zip" -Force

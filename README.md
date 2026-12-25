@@ -65,6 +65,8 @@ To try the interface in a browser, run `npm run dev` with [Node.js](https://node
 
 `npm test` needs Node.js 22 and FFmpeg, and installs nothing. It checks the crop, time and size calculations, and makes real GIFs and MP4s from a generated video.
 
-## Third-party software
+## License
 
-The FFmpeg build in the download is unmodified and licensed under the GNU GPL v3. Its license is in the zip, and its source is linked from the [build's releases](https://github.com/GyanD/codexffmpeg/releases).
+ClipForge is released under the [MIT License](LICENSE).
+
+The download also contains FFmpeg, a separate and unmodified program under the GNU GPL v3. Its license is in the zip, and its source is linked from the [build's releases](https://github.com/GyanD/codexffmpeg/releases). The Rust libraries built into the app keep their own licenses, mostly MIT, Apache 2.0 and MPL 2.0.

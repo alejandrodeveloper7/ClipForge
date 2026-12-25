@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "ClipForge - GIFs and short clips from game videos"
 authors = ["alejandrodeveloper7"]
+license = "MIT"
 repository = "https://github.com/alejandrodeveloper7/ClipForge"
 
 [build-dependencies]

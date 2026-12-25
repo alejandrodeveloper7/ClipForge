@@ -1,6 +1,7 @@
 {
   "name": "clipforge",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Dev scripts only. The app has no npm dependencies.",
   "scripts": {
