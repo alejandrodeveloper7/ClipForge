@@ -3,9 +3,12 @@
 _Last updated: 2026-12-25 · Version: 0.1.0 (phase 1: from a video to a GIF or clip)_
 
 ## State
-Phase 1 is complete in code. The UI was checked in headless Chromium through the dev server with a real ffmpeg
-(open, time, area, preview, size limit, cancel, export, unsupported format). The jobs are tested in CI with the
-ffmpeg.exe that ships. v0.1.0 is released. The native window still needs a check on Windows.
+v0.1.0 is released. The UI was checked in headless Chromium through the dev server with a real ffmpeg (open, time, area,
+preview, size limit, cancel, export, unsupported format). The jobs are tested in CI on Windows with the ffmpeg.exe that ships.
+The native window still needs a check on Windows.
+
+## Done
+- README for a public audience, with images made from an original demo scene (D-009).
 
 ## Done (v0.1.0)
 - Open by button or drop. Formats the webview cannot play get a light preview copy; exports always use the original.
@@ -16,20 +19,20 @@ ffmpeg.exe that ships. v0.1.0 is released. The native window still needs a check
 - Preview of the real file in a loop; Export reuses it when nothing changed. Several clips per video, "Show" in Explorer.
 
 ## Next steps
-Next phase, first item (planned, not started):
+First item of the next phase (planned, not started):
 - **Several selections in one clip.** Mark more than one time range (for example 2.5 to 5 s and 8 to 9.5 s) and export one GIF or
   MP4 with the blocks back to back, no gap or transition between them. Today `S.in / S.out` and `job.in / job.out` hold a single
   range. It affects the timeline (add, select and remove ranges), looped playback (jump between blocks), total length, estimate,
   size limit and the sound, which must be cut at the same points.
 
-Phase 1 polish:
+Polish:
 - Pixel art option (nearest-neighbour scaling, exact palette).
 - Drag an exported file straight out of the app.
 
 Phase 2, record Unity's Game view (takes of 1 to 4 minutes, ready for a video editor):
 - Start with a technical test of a small Unity package that sends the Game view at a fixed size, whatever the editor layout.
-- Optional mouse cursor, game sound that is still heard while recording.
-- Constant frame rate MP4. Open questions: FMOD / Wwise sound, and whether to record the whole editor too.
+- Optional mouse cursor, and game sound that is still heard while recording. Constant frame rate MP4.
+- Open questions: FMOD / Wwise sound, and whether to record the whole editor too.
 
 Phase 3: record other windows and builds, last 30 seconds, profiles per game, markers, find a loop, weight map.
 Phase 4: per-network presets and limits, logo.

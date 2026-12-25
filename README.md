@@ -1,18 +1,70 @@
 # ClipForge
 
-Portable Windows 11 app that turns recorded videos into GIFs and short MP4 clips.
+![A gameplay recording with a time range and a vertical area selected, and the two clips made from it: a vertical short and a square GIF](docs/images/hero.gif)
 
-- Opens what OBS, Unity Recorder, Kdenlive or a phone record (MP4, MKV, MOV, WebM, AVI…).
-- Pick the time on a zoomable timeline and the area on the video: full, free, 16:9, 1:1 or 9:16.
-- Set a maximum size and it lowers the quality only as much as needed, or tells you what length would fit.
-- Preview the real file before saving. The original video is never changed.
+**From a long recording to the clip worth sharing.** ClipForge is a portable Windows app that turns gameplay videos into GIFs and short clips. Drop a recording, mark the moment, frame the part that matters and export it. Tell it the maximum file size and it finds the best quality that fits.
 
-Download the zip from **Releases**, unzip it and run `ClipForge.exe`.
+![ClipForge with a gameplay video open: a 9:16 area over the image, the selected time in the timeline and the export options on the right](docs/images/screenshot.png)
 
-## Development
-- `npm test`: Node 22 and an `ffmpeg` in PATH (or `FFMPEG=path`). No install.
-- `npm run dev`: the UI in a normal browser at http://localhost:5178.
-- Release: bump the version and merge to `main`. GitHub Actions does the rest.
+**Download:** get the latest `ClipForge-<version>-portable-win64.zip` from [Releases](../../releases), unzip the folder and run `ClipForge.exe`. There is nothing to install.
 
-Start at [CLAUDE.md](CLAUDE.md); the documentation is in [docs/](docs/progress.md).
-FFmpeg is a separate program under the GPL v3, shipped unmodified.
+## Highlights
+
+- **Opens almost anything.** MP4, MKV, MOV, WebM, AVI and more, straight from OBS, Unity Recorder, a video editor or a phone.
+- **Fits the size limit for you.** Choose 5, 10, 20 MB or your own number. Quality goes down only as much as needed, and if a clip cannot fit, it tells you what length would.
+- **Any shape.** Keep the whole image, draw a free area, or use 16:9, 1:1 or 9:16 for vertical shorts.
+- **What you see is what you save.** Preview plays the real file in a loop before you export it.
+- **Precise on long videos.** Zoom the timeline, step frame by frame or type the exact times.
+
+## All features
+
+- **Time:**
+  - A timeline with thumbnails, two draggable ends and wheel zoom.
+  - Set the start and end while the video plays (`I` and `O`), or type them.
+  - The selection plays in a loop while you adjust it.
+- **Area:** full image, free rectangle, 16:9, 1:1 or 9:16, all of them movable and resizable on the video.
+- **GIF:** width, frame rate, number of colors and three dithering styles, with the final size estimated while you edit.
+- **MP4:** H.264 at high quality, with or without sound, at the original size or smaller.
+- **Maximum size:** works for both formats. It balances width, frame rate, colors and bitrate to stay just under the limit.
+- **Several clips from one video:** export as many as you like. Each one is listed with its size and a button that shows it in its folder.
+- **Your recordings are safe:** the original video is never modified.
+- **Shortcuts:**
+
+  | Key | Action |
+  |---|---|
+  | `Space` | Play or pause the selection |
+  | `I` / `O` | Start / end the clip here |
+  | `←` / `→` | One frame back / forward (`Shift`: one second) |
+  | `Home` / `End` | Go to the start / end of the clip |
+  | `Z` | Zoom the timeline to the clip |
+  | `Ctrl+O`, `Ctrl+P`, `Ctrl+E` | Open, preview, export |
+  | `Ctrl+A` | Select the whole video |
+
+- **Interface:** English, dark theme.
+
+Requirements: Windows 11 with Microsoft Edge WebView2, which is already included. The .exe is not signed, so SmartScreen may warn the first time. Choose "More info" and then "Run anyway".
+
+## How it works
+
+- [FFmpeg](https://ffmpeg.org) reads and writes the video. It comes in the zip as a separate program, so keep `ffmpeg.exe` next to `ClipForge.exe`.
+- GIFs get a color palette made for the selected clip and area, not for the whole video.
+- For a size limit, ClipForge measures a few short samples, estimates the result, and then encodes and adjusts until the file lands just under it.
+- Videos that Windows cannot play in the app get a light temporary copy for the preview. Exports always use the original.
+
+ClipForge is built with Tauri 2 (Rust) and plain JavaScript modules, with no JS dependencies.
+
+## Building on Windows
+
+1. Install [Rust](https://rustup.rs) with the Visual Studio Build Tools ("Desktop development with C++" workload).
+2. In `src-tauri/`, run `cargo build --release`. The executable is written to `src-tauri/target/release/clipforge.exe`.
+3. Put an `ffmpeg.exe` next to it, or have one in your `PATH`. The "essentials" build from [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) is the one ClipForge uses.
+
+To try the interface in a browser, run `npm run dev` with [Node.js](https://nodejs.org) 22 and FFmpeg in your `PATH`, and open http://localhost:5178.
+
+## Tests
+
+`npm test` needs Node.js 22 and FFmpeg, and installs nothing. It checks the crop, time and size calculations, and makes real GIFs and MP4s from a generated video.
+
+## Third-party software
+
+The FFmpeg build in the download is unmodified and licensed under the GNU GPL v3. Its license is in the zip, and its source is linked from the [build's releases](https://github.com/GyanD/codexffmpeg/releases).

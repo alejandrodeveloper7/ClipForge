@@ -17,6 +17,13 @@ GIFs and short clips: pick time, area, format and maximum size. Phase 2 will rec
 - `docs/mistakes.md`: add any bug or wrong approach worth not repeating, with the fix.
 - `docs/architecture.md`: update if layers, data flow or file layout changed.
 
+## Public repo
+- The repo may be public. `README.md` is for users: what the app does, its features, how to build and test.
+  Release and harness details stay in this file and `docs/`.
+- Never commit paid or third-party assets. README images come from the original scene in `scripts/demo/` (D-009).
+- Write docs, comments, commit messages, pull requests and release notes neutrally: no personal data, no quotes of
+  conversations, no links to private threads or sessions, no notes about who said or tested what.
+
 ## Checks and releases
 - Run `npm test` (Node 22, no install, needs ffmpeg) before every commit. CI runs it on Windows with the ffmpeg.exe that ships.
 - UI changes: check them with `npm run dev` (real ffmpeg behind a normal browser, D-006).

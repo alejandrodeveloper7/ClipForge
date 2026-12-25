@@ -59,3 +59,6 @@ Helpers: `ffmpeg_path`, `command` (no console window), `work_dir`, `in_work_dir`
 
 ## Dev
 `npm run dev` (`scripts/dev-server.mjs`): localhost only, `?open=/path` opens a video, `window.__clipforge` exposes `{S, openVideo}`.
+
+`node scripts/demo/make.mjs`: makes `docs/images/` (needs Playwright and ffmpeg). `scripts/demo/scene.js` exports `scene(g, t)`, the
+original demo game drawn on a canvas.

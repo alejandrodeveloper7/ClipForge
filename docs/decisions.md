@@ -33,3 +33,7 @@ The scope in tauri.conf.json is empty and `allow_media` adds the opened file, in
 
 **D-008 · 2026-12-24 · Releases publish themselves on merge to main**
 Same as MapForge D-011: bump the version and merge; CI creates the tag and the release.
+
+**D-009 · 2026-12-25 · README images come from an original, scripted scene**
+`scripts/demo/make.mjs` draws a small side-scroller, records it, opens it in the real UI and writes `docs/images/`. The images can be
+made again after any UI change and contain no third-party or paid assets. Rejected: captures of real games.
