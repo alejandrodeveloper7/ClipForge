@@ -42,3 +42,6 @@ made again after any UI change and contain no third-party or paid assets. Reject
 The app is MIT. FFmpeg stays a separate GPL v3 program in the same zip (D-002), with its license and source link. The exe contains
 Rust crates that ask to keep their notices (MIT, Apache 2.0, BSD, Unicode, MPL 2.0), so `scripts/notices.mjs` writes them from the
 locked dependencies when the zip is made. Rejected: a committed notices file (goes stale); cargo-about (one more tool in CI).
+
+**D-011 · 2026-12-25 · Release notes written by hand**
+The workflow publishes `packaging/RELEASE_NOTES.md`. Rejected: GitHub's generated notes, which only list pull request titles.

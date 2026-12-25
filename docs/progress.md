@@ -9,7 +9,7 @@ The native window still needs a check on Windows.
 
 ## Done
 - README for a public audience, with images made from an original demo scene (D-009).
-- MIT license. The next release zip also carries `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` (D-010).
+- MIT license. The release zip also carries `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` (D-010).
 
 ## Done (v0.1.0)
 - Open by button or drop. Formats the webview cannot play get a light preview copy; exports always use the original.

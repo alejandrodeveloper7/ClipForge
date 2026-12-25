@@ -65,3 +65,4 @@ original demo game drawn on a canvas.
 
 `node scripts/notices.mjs <output.txt>`: writes the license notices of the Rust crates in the exe (D-010). CI only; needs cargo.
 `packaging/licenses/` holds the license of the WebView2 loader, which its crate leaves out.
+`packaging/RELEASE_NOTES.md`: text of the next GitHub Release.

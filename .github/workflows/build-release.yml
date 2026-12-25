@@ -125,4 +125,4 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: ClipForge ${{ steps.ver.outputs.version }}
           files: ${{ steps.pkg.outputs.zip }}
-          generate_release_notes: true
+          body_path: packaging/RELEASE_NOTES.md

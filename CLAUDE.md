@@ -28,7 +28,7 @@ GIFs and short clips: pick time, area, format and maximum size. Phase 2 will rec
 - Run `npm test` (Node 22, no install, needs ffmpeg) before every commit. CI runs it on Windows with the ffmpeg.exe that ships.
 - UI changes: check them with `npm run dev` (real ffmpeg behind a normal browser, D-006).
 - Rust changes: `cargo check --target x86_64-pc-windows-gnu` in `src-tauri` (needs `gcc-mingw-w64-x86-64`).
-- Release: bump the version (see below) and merge to `main`. GitHub Actions builds on Windows and, when no
+- Release: write what is new in `packaging/RELEASE_NOTES.md` (it becomes the release text), bump the version (see below) and merge to `main`. GitHub Actions builds on Windows and, when no
   release `vX.Y.Z` exists yet, creates the tag and publishes `ClipForge-X.Y.Z-portable-win64.zip` (D-008).
   A merge without a version bump builds but publishes nothing. Never hand-build release zips.
 
