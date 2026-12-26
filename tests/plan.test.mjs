@@ -13,10 +13,68 @@ test('times: format, parse and round trip', () => {
 });
 
 test('the selection stays inside the video and never collapses', () => {
-  assert.deepEqual(P.clampRange(2, 1, 10), [2, 2 + P.MIN_CLIP]);
-  assert.deepEqual(P.clampRange(9, 5, 10, 'in'), [5 - P.MIN_CLIP, 5]);
-  assert.deepEqual(P.clampRange(-4, 40, 10), [0, 10]);
-  assert.deepEqual(P.clampRange(0, 5, 0.04), [0, 0.04]);
+  assert.deepEqual(P.clampRange(2, 1, 0, 10), [2, 2 + P.MIN_CLIP]);
+  assert.deepEqual(P.clampRange(9, 5, 0, 10, 'in'), [5 - P.MIN_CLIP, 5]);
+  assert.deepEqual(P.clampRange(-4, 40, 0, 10), [0, 10]);
+  assert.deepEqual(P.clampRange(0, 5, 0, 0.04), [0, 0.04]);
+});
+
+test('parts: length, room, lookup and playback order', () => {
+  const parts = [[2.5, 5], [8, 9.5]];
+  assert.equal(P.clipLength(parts), 4);
+  assert.deepEqual([P.partBounds(parts, 0, 20), P.partBounds(parts, 1, 20)], [[0, 8], [5, 20]]);
+  assert.deepEqual([P.partAt(parts, 3), P.partAt(parts, 6), P.partAt(parts, 9)], [0, -1, 1]);
+  assert.deepEqual([1, 3, 5, 6, 8, 9.5, 12].map((t) => P.nextPlay(parts, t)), [2.5, null, 8, 8, null, 2.5, 2.5]);
+  assert.deepEqual(P.clampRange(4, 7, ...P.partBounds(parts, 1, 20)), [5, 7]);
+});
+test('parts: a new one goes in the free time at the playhead, or in the next one', () => {
+  const parts = [[2.5, 5], [8, 9.5]];
+  assert.deepEqual(P.addPart(parts, 12, 20), { parts: [...parts, [12, 14]], index: 2 });
+  assert.deepEqual(P.addPart(parts, 3, 20), { parts: [parts[0], [5, 7], parts[1]], index: 1 });
+  assert.deepEqual(P.addPart(parts, 7.5, 20).parts[1], [6, 8]);
+  assert.deepEqual(P.addPart(parts, 0, 20).index, 0);
+  assert.deepEqual(P.addPart(parts, 19.9, 20).parts[2], [18, 20]);
+  assert.equal(P.addPart([[0, 20]], 5, 20), null);
+});
+test('parts: which one the start and end keys change', () => {
+  const parts = [[2, 4], [8, 9], [15, 16]];
+  assert.equal(P.partFor(parts, 0, 6, 'in', 20), 0);
+  assert.equal(P.partFor(parts, 0, 8.5, 'in', 20), 1);
+  assert.equal(P.partFor(parts, 0, 12, 'in', 20), 2);
+  assert.equal(P.partFor(parts, 0, 12, 'out', 20), 1);
+  assert.equal(P.partFor(parts, 2, 1, 'out', 20), 0);
+});
+test('parts: a piece of the joined clip can cross from one to the next', () => {
+  const parts = [[2, 4], [8, 9], [15, 16]];
+  assert.deepEqual(P.sliceParts(parts, 1, 3.5), [[3, 4], [8, 9], [15, 15.5]]);
+  assert.deepEqual(P.sliceParts(parts, 0.5, 2.001), [[2.5, 4]]);
+  assert.deepEqual(P.sliceParts(parts, 2, 2.01), [[8, 8.01]]);
+});
+
+test('logo: inside the image, in its corner, and never too big', () => {
+  for (const [w, h] of [[1920, 1080], [1080, 1920], [480, 270]]) for (const [lw, lh] of [[400, 100], [100, 400], [64, 64]]) for (const corner of ['tl', 'tr', 'bl', 'br']) for (const size of ['small', 'medium', 'large']) {
+    const r = P.logoRect({ w: lw, h: lh, corner, size }, { w, h });
+    assert.ok(r.x > 0 && r.y > 0 && r.x + r.w < w && r.y + r.h < h && r.h <= h * 0.4 + 1, JSON.stringify([w, h, lw, lh, r]));
+    assert.equal(r.x < w / 2 - r.w / 2, corner.includes('l')); assert.equal(r.y < h / 2 - r.h / 2, corner.includes('t'));
+  }
+});
+
+test('places to share: size, limit and warnings', () => {
+  const full = P.fullCrop(2560, 1440), tall = P.aspectCrop(9 / 16, 1920, 1080);
+  assert.deepEqual(P.networkSettings('x', 'mp4', full), { max: 512, enlarge: false, width: 1280 });
+  assert.deepEqual(P.networkSettings('shorts', 'mp4', tall), { max: 0, enlarge: true, width: 1080 });
+  assert.deepEqual(P.outSize(tall, 1080, true), { w: 1080, h: 1920 });
+  assert.deepEqual(P.networkSettings('shorts', 'mp4', P.aspectCrop(9 / 16, 3840, 2160)), { max: 0, enlarge: false, width: 1080 });
+  assert.deepEqual(P.networkSettings('shorts', 'mp4', P.fullCrop(1280, 720)), { max: 0, enlarge: false, width: 0 });
+  assert.deepEqual(P.networkSettings('discord', 'gif', full, 480), { max: 20, enlarge: false });
+  assert.deepEqual(P.networkSettings('x', 'gif', full, 0), { max: 15, enlarge: false, width: 1280 });
+  assert.equal(P.networkSettings('itch', 'gif', full, 480).width, 560);
+  assert.equal(P.networkSettings('bluesky', 'gif', full), null);
+  assert.equal(P.networkLimits('x', 'mp4'), 'Up to 512 MB and 2:20, without Premium.');
+  assert.match(P.networkTooLong('x', 'mp4', 185, 60), /2:20.*3:05/);
+  assert.match(P.networkTooLong('x', 'gif', 20, 20), /350 frames: 17\.5 s/);
+  assert.equal(P.networkTooLong('x', 'mp4', 100, 60) + P.networkTooLong('', 'gif', 1e4, 50), '');
+  for (const [id, n] of Object.entries(P.NETWORKS)) for (const f of ['gif', 'mp4']) if (n[f]) assert.match(P.networkLimits(id, f), /^Up to \S/, id);
 });
 
 test('timeline view: stays inside the video and keeps its length when it moves', () => {
@@ -70,6 +128,12 @@ test('output sizes are even and never larger than the crop', () => {
   assert.ok(o.w % 2 === 0 && o.h % 2 === 0);
 });
 
+test('enlarging needs to be asked for', () => {
+  const crop = { w: 607, h: 1080 };
+  assert.deepEqual(P.outSize(crop, 1080), { w: 606, h: 1080 });
+  assert.deepEqual(P.outSize(crop, 1080, true), { w: 1080, h: 1920 });
+});
+
 test('shrinking a GIF gives up frame rate and width together, down to a floor', () => {
   const s = { width: 640, fps: 25, colors: 256, dither: 'smooth' }, crop = { w: 1920, h: 1080 };
   let last = Infinity;
@@ -94,11 +158,11 @@ test('the size search ends close under the limit', () => {
 });
 
 test('MP4 plan: smaller frame when the bitrate is low, impossible when it is absurd', () => {
-  const job = { in: 0, out: 60, fps: 60, audio: true, crop: { x: 0, y: 0, w: 1920, h: 1080 } }, s = { width: 0, fps: 0, audio: true };
-  assert.equal(P.mp4Plan({ ...job, out: 5 }, s, 20e6).width, 1920);
+  const job = { parts: [[0, 60]], fps: 60, audio: true, crop: { x: 0, y: 0, w: 1920, h: 1080 } }, s = { width: 0, fps: 0, audio: true };
+  assert.equal(P.mp4Plan({ ...job, parts: [[0, 2], [10, 13]] }, s, 20e6).width, 1920);
   const low = P.mp4Plan(job, s, 10e6);
   assert.ok(low.possible && low.width < 1000 && low.width % 2 === 0);
-  assert.equal(P.mp4Plan({ ...job, out: 600 }, s, 1e6).possible, false);
+  assert.equal(P.mp4Plan({ ...job, parts: [[0, 600]] }, s, 1e6).possible, false);
 });
 
 test('file names', () => {

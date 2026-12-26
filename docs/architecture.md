@@ -28,9 +28,10 @@ ClipForge.exe (Rust, Tauri 2)             WebView2 window (src/)
 ## Data flow
 1. **Open**: `ffmpeg -i` → `parseProbe`. The file is allowed in the asset protocol and given to `<video>`. If it does not
    play, `proxyArgs` makes a WebM copy that only the player and the thumbnails use.
-2. **Edit**: `S.in / S.out` in seconds, `S.crop` in source pixels, settings per format. Every change calls `changed()`,
+2. **Edit**: `S.parts` ([start, end] in seconds) and `S.cur`, `S.crop` in source pixels, settings per format. Every change calls `changed()`,
    which saves prefs, drops an outdated result and, for GIFs, schedules `estimateGif`.
 3. **Make**: `render(io, job, settings, max, out)`.
+   `picture()` in plan.js builds the shared filters: join parts, crop, scale, logo.
    GIF: palette pass, then GIF pass; with a limit, up to 6 tries (`shrinkGif` / `nextShare`).
    MP4: constant quality; if over the limit, two passes at the bitrate of `mp4Plan`.
 4. **Preview** shows that file. **Export** asks for a name and copies it, making it first if `jobKey()` changed.

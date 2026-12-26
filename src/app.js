@@ -10,12 +10,15 @@ const LOOSE_GIF = 30; // seconds; longer GIFs get a hint
 
 const S = {
   src: null,            // {path, w, h, fps, duration, audio, codec}
-  in: 0, out: 0,        // selection, seconds
+  parts: [], cur: 0,    // selections that make the clip, [[start, end], ...], and the one being edited
   view: { a: 0, b: 0 }, // part of the video the timeline shows
   aspect: 'full', crop: null,
   format: 'gif',
   gif: { width: 480, fps: 20, colors: 256, dither: 'smooth' },
-  mp4: { width: 0, fps: 0, audio: true },
+  mp4: { width: 0, fps: 0, audio: true, enlarge: false },
+  net: '',              // place in P.NETWORKS the settings are for
+  logo: { on: false, path: '', corner: 'br', size: 'medium', opacity: 1 },
+  logoImg: null,        // {path, w, h, url} once it loads
   max: '0', maxMB: 8,   // select value; custom MB
   result: null,         // {key, path, url, size, w, h, fps}
   exports: [], busy: null, tmp: '', strip: null,
@@ -36,14 +39,15 @@ function loadPrefs() {
   try {
     const p = JSON.parse(localStorage.getItem(PREFS_KEY)) || {};
     if (p.format === 'mp4') S.format = 'mp4';
-    Object.assign(S.gif, p.gif); Object.assign(S.mp4, p.mp4);
+    Object.assign(S.gif, p.gif); Object.assign(S.mp4, p.mp4); Object.assign(S.logo, p.logo);
+    if (P.NETWORKS[p.net]) S.net = p.net;
     if (p.max) S.max = p.max;
     if (p.maxMB > 0) S.maxMB = p.maxMB;
   } catch { /* first run or damaged prefs: defaults */ }
 }
 function savePrefs() {
-  const { format, gif, mp4, max, maxMB } = S;
-  localStorage.setItem(PREFS_KEY, JSON.stringify({ format, gif, mp4, max, maxMB }));
+  const { format, gif, mp4, max, maxMB, net, logo } = S;
+  localStorage.setItem(PREFS_KEY, JSON.stringify({ format, gif, mp4, max, maxMB, net, logo }));
 }
 
 let ioSerial = 0;
@@ -68,7 +72,12 @@ function effective() {
   else if (s.fps >= S.src.fps) s.fps = 0;
   return s;
 }
-const job = () => ({ path: S.src.path, w: S.src.w, h: S.src.h, fps: S.src.fps, audio: S.src.audio, in: S.in, out: S.out, crop: S.crop });
+const logo = () => {
+  if (!S.logo.on || !S.logoImg) return null;
+  const { corner, size, opacity } = S.logo, { path, w, h } = S.logoImg;
+  return { path, w, h, corner, size, opacity };
+};
+const job = () => ({ path: S.src.path, w: S.src.w, h: S.src.h, fps: S.src.fps, audio: S.src.audio, parts: S.parts, crop: S.crop, logo: logo() });
 const jobKey = () => JSON.stringify([job(), effective(), maxBytes()]);
 
 // ---- open ----
@@ -118,9 +127,10 @@ function closeSource() { S.src = null; video.removeAttribute('src'); video.load(
 
 function setSource(src) {
   S.src = src;
-  S.in = 0; S.out = src.duration;
+  S.parts = [[0, src.duration]]; S.cur = 0;
   S.view = { a: 0, b: src.duration };
   S.aspect = 'full'; S.crop = P.fullCrop(src.w, src.h);
+  if (S.net) useNetwork(S.net);
   dropResult(); showView('source');
   S.stripView = null; $('strip').getContext('2d').clearRect(0, 0, 1e5, 1e5);
   renderAll(); drawStrip(); changed();
@@ -130,22 +140,47 @@ function setSource(src) {
 const xOf = (t) => ((t - S.view.a) / (S.view.b - S.view.a)) * 100;
 const timeAt = (clientX) => { const r = $('timeline').getBoundingClientRect(); return S.view.a + ((clientX - r.left) / r.width) * (S.view.b - S.view.a); };
 
+const cur = () => S.parts[S.cur];
+/** Change the part being edited. It cannot run into the ones next to it. */
 function setRange(a, b, moved) {
-  [S.in, S.out] = P.clampRange(a, b, S.src.duration, moved);
+  S.parts = S.parts.with(S.cur, P.clampRange(a, b, ...P.partBounds(S.parts, S.cur, S.src.duration), moved));
   renderRange(); changed();
+}
+function setParts(parts, current) { S.parts = parts; S.cur = current; renderRange(); changed(); }
+function pickPart(i) { if (i >= 0 && i !== S.cur) { S.cur = i; renderRange(); } }
+function addPart() {
+  const t = video.currentTime;
+  if (S.parts.length >= P.MAX_PARTS) return toast(`A clip can have up to ${P.MAX_PARTS} parts.`, true);
+  const r = P.addPart(S.parts, t, S.src.duration);
+  if (!r) return toast('The whole video is selected. Shorten the selection first, then add another part.', true);
+  showView('source');
+  setParts(r.parts, r.index);
+  if (P.partAt([cur()], t) < 0) seek(cur()[0]);
+  if (cur()[0] < S.view.a || cur()[1] > S.view.b) setView(Math.min(S.view.a, cur()[0]), Math.max(S.view.b, cur()[1]));
+}
+function removePart(i = S.cur) {
+  if (S.parts.length < 2) return;
+  setParts(S.parts.toSpliced(i, 1), Math.max(0, Math.min(S.cur > i ? S.cur - 1 : S.cur, S.parts.length - 2)));
 }
 function seek(t) { video.currentTime = P.clamp(t, 0, Math.max(0, S.src.duration - 0.001)); }
 
 function renderRange() {
   if (!S.src) return;
-  const l = P.clamp(xOf(S.in), 0, 100), r = P.clamp(xOf(S.out), 0, 100);
-  $('shadeL').style.width = l + '%'; $('shadeR').style.width = 100 - r + '%';
-  const sel = $('sel');
-  sel.style.left = l + '%'; sel.style.width = r - l + '%';
-  sel.querySelector('.l').hidden = S.in < S.view.a; sel.querySelector('.r').hidden = S.out > S.view.b;
-  sel.hidden = S.out < S.view.a || S.in > S.view.b;
-  for (const [id, t] of [['inTime', S.in], ['outTime', S.out]]) if (document.activeElement !== $(id)) { $(id).value = P.formatTime(t); $(id).classList.remove('bad'); }
-  $('clipLen').textContent = `${(S.out - S.in).toFixed(2)} s`;
+  const n = S.parts.length, shades = $('shades').children, sels = $('sels').children;
+  if (sels.length !== n) buildParts(n);
+  let from = 0;
+  S.parts.forEach(([a, b], i) => {
+    const l = P.clamp(xOf(a), 0, 100), r = P.clamp(xOf(b), 0, 100), sel = sels[i];
+    shades[i].style.left = from + '%'; shades[i].style.width = l - from + '%'; from = r;
+    sel.style.left = l + '%'; sel.style.width = r - l + '%';
+    sel.querySelector('.l').hidden = a < S.view.a; sel.querySelector('.r').hidden = b > S.view.b;
+    sel.hidden = b < S.view.a || a > S.view.b;
+    sel.classList.toggle('on', i === S.cur);
+  });
+  shades[n].style.left = from + '%'; shades[n].style.width = 100 - from + '%';
+  $('sels').classList.toggle('many', n > 1);
+  for (const [id, t] of [['inTime', cur()[0]], ['outTime', cur()[1]]]) if (document.activeElement !== $(id)) { $(id).value = P.formatTime(t); $(id).classList.remove('bad'); }
+  $('clipLen').textContent = `${n > 1 ? `${n} parts · ` : ''}${P.clipLength(S.parts).toFixed(2)} s`;
   $('viewA').textContent = P.formatTime(S.view.a, 1); $('viewB').textContent = P.formatTime(S.view.b, 1);
   renderOverview(); placeStrip(); renderPlayhead();
 }
@@ -153,7 +188,7 @@ const isZoomed = () => S.view.b - S.view.a < S.src.duration - 0.001;
 function renderOverview() {
   const d = S.src.duration, pct = (t) => (t / d) * 100 + '%', { a, b } = S.view, zoomed = isZoomed(), x = d / (b - a);
   $('overview').classList.toggle('idle', !zoomed);
-  $('ovSel').style.left = pct(S.in); $('ovSel').style.width = pct(S.out - S.in);
+  S.parts.forEach(([p, q], i) => { const el = $('ovParts').children[i].style; el.left = pct(p); el.width = pct(q - p); });
   $('ovView').style.left = pct(a); $('ovView').style.width = pct(b - a);
   $('zoomNote').textContent = zoomed ? `Zoom ${x < 10 ? x.toFixed(1) : Math.round(x)}× · right-drag to move` : '';
 }
@@ -161,6 +196,29 @@ function renderOverview() {
 function placeStrip() {
   const v = S.stripView, len = S.view.b - S.view.a;
   $('strip').style.transform = v ? `translateX(${((v.a - S.view.a) / len) * 100}%) scaleX(${(v.b - v.a) / len})` : '';
+}
+/** One box and one shade per part. Only when their number changes, so that a drag keeps its element. */
+function buildParts(n) {
+  const make = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
+  $('shades').replaceChildren(...Array.from({ length: n + 1 }, () => make('div', 'shade')));
+  $('ovParts').replaceChildren(...Array.from({ length: n }, () => make('i', 'ov-sel')));
+  $('sels').replaceChildren(...Array.from({ length: n }, (_, i) => {
+    const sel = make('div', 'sel'), l = make('i', 'grip l'), r = make('i', 'grip r'), x = make('button', 'part-x');
+    x.title = 'Remove this part (Delete)'; x.textContent = '×';
+    x.onpointerdown = (e) => { if (e.button === 0) e.stopPropagation(); };
+    x.onclick = () => removePart(i);
+    drag(l, () => dragEdge(i, 'in')); drag(r, () => dragEdge(i, 'out'));
+    sel.append(l, r, x);
+    return sel;
+  }));
+}
+function dragEdge(i, edge) {
+  video.pause(); showView('source'); pickPart(i);
+  return (e) => {
+    const t = timeAt(e.clientX);
+    if (edge === 'in') { setRange(t, cur()[1], 'out'); seek(cur()[0]); }
+    else { setRange(cur()[0], t, 'in'); seek(cur()[1] - 0.5 / S.src.fps); }
+  };
 }
 function renderPlayhead() {
   const x = xOf(video.currentTime);
@@ -212,17 +270,29 @@ function drag(el, start, button = 0) {
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop);
   });
 }
-for (const grip of document.querySelectorAll('.grip')) {
-  drag(grip, () => {
-    video.pause(); showView('source');
-    return (e) => {
-      const t = timeAt(e.clientX);
-      if (grip.dataset.g === 'in') { setRange(t, S.out, 'out'); seek(S.in); }
-      else { setRange(S.in, t, 'in'); seek(S.out - 0.5 / S.src.fps); }
-    };
-  });
+drag($('timeline'), (e) => {
+  showView('source');
+  const t = timeAt(e.clientX);
+  if (e.shiftKey) return drawPart(t);
+  pickPart(P.partAt(S.parts, t)); seek(t);
+  return (m) => seek(timeAt(m.clientX));
+});
+/** Shift-drag draws a new part. When the whole video is selected, it replaces that selection. */
+function drawPart(t0) {
+  const [a, b] = cur(), whole = S.parts.length === 1 && b - a > S.src.duration - 0.001;
+  let index = -1;
+  if (!whole && (P.partAt(S.parts, t0) >= 0 || S.parts.length >= P.MAX_PARTS)) return null;
+  video.pause();
+  return (m) => {
+    const t = timeAt(m.clientX);
+    if (index < 0) {
+      if (Math.abs(t - t0) < P.MIN_CLIP) return;
+      if (whole) { index = 0; setParts([[t0, t0]], 0); }
+      else { index = S.parts.filter(([, end]) => end <= t0).length; setParts(S.parts.toSpliced(index, 0, [t0, t0]), index); }
+    }
+    if (t < t0) { setRange(t, t0, 'out'); seek(cur()[0]); } else { setRange(t0, t, 'in'); seek(cur()[1] - 0.5 / S.src.fps); }
+  };
 }
-drag($('timeline'), (e) => { showView('source'); seek(timeAt(e.clientX)); return (m) => seek(timeAt(m.clientX)); });
 // Right-drag moves along a zoomed timeline; so does the box in the overview.
 drag($('timeline'), (e) => {
   if (!isZoomed()) return null;
@@ -248,44 +318,56 @@ $('timeline').addEventListener('wheel', (e) => {
   setView(t - (t - a) * k, t + (b - t) * k);
 }, { passive: false });
 
-function zoomToClip() { const pad = Math.max(0.25, (S.out - S.in) * 0.25); setView(S.in - pad, S.out + pad); }
-function setIn() { const t = video.currentTime; setRange(t, S.out <= t ? S.src.duration : S.out, 'out'); }
-function setOut() { const t = video.currentTime; setRange(S.in >= t ? 0 : S.in, t, 'in'); }
+function zoomToClip() { const a = S.parts[0][0], b = S.parts.at(-1)[1], pad = Math.max(0.25, (b - a) * 0.25); setView(a - pad, b + pad); }
+function setIn() {
+  const t = video.currentTime;
+  pickPart(P.partFor(S.parts, S.cur, t, 'in', S.src.duration));
+  const [, b] = cur(); setRange(t, b <= t ? P.partBounds(S.parts, S.cur, S.src.duration)[1] : b, 'out');
+}
+function setOut() {
+  const t = video.currentTime;
+  pickPart(P.partFor(S.parts, S.cur, t, 'out', S.src.duration));
+  const [a] = cur(); setRange(a >= t ? P.partBounds(S.parts, S.cur, S.src.duration)[0] : a, t, 'in');
+}
+$('btnAdd').onclick = addPart;
 $('btnIn').onclick = setIn; $('btnOut').onclick = setOut;
 $('btnZoomSel').onclick = zoomToClip;
 $('btnZoomAll').onclick = () => setView(0, S.src.duration);
-$('btnSelAll').onclick = () => { setRange(0, S.src.duration); setView(0, S.src.duration); };
+$('btnSelAll').onclick = () => { setParts([[0, S.src.duration]], 0); setView(0, S.src.duration); };
 for (const id of ['inTime', 'outTime']) {
-  const el = $(id);
+  const el = $(id), edge = id === 'inTime' ? 0 : 1;
   el.oninput = () => el.classList.toggle('bad', P.parseTime(el.value) === null);
-  el.onkeydown = (e) => { if (e.key === 'Enter') el.blur(); if (e.key === 'Escape') { el.value = P.formatTime(id === 'inTime' ? S.in : S.out); el.blur(); } };
+  el.onkeydown = (e) => { if (e.key === 'Enter') el.blur(); if (e.key === 'Escape') { el.value = P.formatTime(cur()[edge]); el.blur(); } };
   el.onfocus = () => el.select();
   el.onblur = () => {
-    const t = P.parseTime(el.value), old = id === 'inTime' ? S.in : S.out;
+    if (!S.src) return;
+    const t = P.parseTime(el.value), old = cur()[edge];
     // Leaving the field untouched must not round the real value.
-    if (S.src && t !== null && el.value !== P.formatTime(old)) { id === 'inTime' ? setRange(t, S.out, 'out') : setRange(S.in, t, 'in'); seek(id === 'inTime' ? S.in : S.out); }
+    if (t !== null && el.value !== P.formatTime(old)) { edge ? setRange(cur()[0], t, 'in') : setRange(t, cur()[1], 'out'); seek(cur()[edge]); }
     else renderRange();
   };
 }
 
-// ---- playback: always loops the selection ----
+// ---- playback: always loops the parts, one after another ----
 function togglePlay() {
   if (!S.src) return;
   if (!video.paused) return video.pause();
   showView('source');
-  if (video.currentTime < S.in || video.currentTime >= S.out - 0.02) seek(S.in);
+  const to = P.nextPlay(S.parts, video.currentTime + 0.02);
+  if (to !== null) seek(to);
   video.play().catch((e) => toast(message(e), true));
 }
 $('btnPlay').onclick = togglePlay;
 function tick() {
   if (video.paused) return;
-  if (video.currentTime >= S.out || video.currentTime < S.in - 0.3) seek(S.in);
+  const to = video.seeking ? null : P.nextPlay(S.parts, video.currentTime);
+  if (to !== null) seek(to);
   renderPlayhead();
   requestAnimationFrame(tick);
 }
 video.addEventListener('play', () => { $('btnPlay').firstElementChild.className = 'ic ic-pause'; tick(); });
 video.addEventListener('pause', () => { $('btnPlay').firstElementChild.className = 'ic ic-play'; });
-video.addEventListener('ended', () => { if (S.src) { seek(S.in); video.play(); } });
+video.addEventListener('ended', () => { if (S.src) { seek(S.parts[0][0]); video.play(); } });
 video.addEventListener('seeked', () => { if (S.src) renderPlayhead(); });
 
 // ---- area ----
@@ -304,9 +386,10 @@ function renderCrop() {
   el.classList.toggle('full', S.aspect === 'full');
   $('frame').classList.toggle('free', S.aspect === 'free');
   $('cropSize').textContent = `${c.w} × ${c.h}`;
+  renderMark();
   for (const b of $('aspectSeg').children) b.classList.toggle('on', b.dataset.a === S.aspect);
 }
-function setCrop(c) { S.crop = c; renderCrop(); renderWidths(); changed(); }
+function setCrop(c) { S.crop = c; fitNetwork(); renderCrop(); renderWidths(); changed(); }
 function setAspect(a) {
   const { w, h } = S.src, ratio = P.ASPECTS[a];
   showView('source');
@@ -335,6 +418,76 @@ drag($('frame'), (e) => { // free: draw a new rectangle; whole image: click play
   };
 });
 
+// ---- logo ----
+function renderLogo() {
+  const { on, path, corner, size, opacity } = S.logo;
+  $('logoOn').checked = on; $('logoRows').hidden = !on;
+  $('logoName').textContent = path ? path.split(/[\\/]/).pop() : 'No image'; $('logoName').title = path;
+  $('logoCorner').value = corner; $('logoSize').value = size; $('logoOpacity').value = String(opacity);
+  renderMark();
+}
+/** The logo over the video, where the export will have it. */
+function renderMark() {
+  const el = $('mark'), l = logo();
+  el.hidden = !l || !S.crop;
+  if (el.hidden) return;
+  const o = P.outSize(S.crop), r = P.logoRect(l, o);
+  if (el.src !== S.logoImg.url) el.src = S.logoImg.url;
+  Object.assign(el.style, { left: (r.x / o.w) * 100 + '%', top: (r.y / o.h) * 100 + '%', width: (r.w / o.w) * 100 + '%', height: (r.h / o.h) * 100 + '%', opacity: l.opacity });
+}
+/** Load the image. `quiet` = at start, when the file of last time may be gone. */
+async function loadLogo(path, quiet = false) {
+  try {
+    const img = new Image();
+    img.src = await host.mediaUrl(path);
+    await img.decode();
+    S.logoImg = { path, w: img.naturalWidth, h: img.naturalHeight, url: img.src };
+    S.logo.path = path; if (!quiet) S.logo.on = true;
+  } catch {
+    if (quiet) { S.logo.on = false; S.logo.path = ''; } else toast('That image could not be opened. Use a PNG, JPG or WebP file.', true);
+  }
+  renderLogo(); changed();
+}
+async function browseLogo() {
+  try { const p = await host.pickImage(); if (p) await loadLogo(p); } catch (e) { toast(message(e), true); }
+  renderLogo();
+}
+$('logoOn').onchange = (e) => {
+  if (e.target.checked && !S.logoImg) { e.target.checked = false; browseLogo(); return; }
+  S.logo.on = e.target.checked; renderLogo(); changed();
+};
+$('btnLogo').onclick = browseLogo;
+$('logoCorner').onchange = (e) => { S.logo.corner = e.target.value; renderLogo(); changed(); };
+$('logoSize').onchange = (e) => { S.logo.size = e.target.value; renderLogo(); changed(); };
+$('logoOpacity').onchange = (e) => { S.logo.opacity = +e.target.value; renderLogo(); changed(); };
+
+// ---- places to share ----
+/** Settings for a place. '' = none in particular: keeps the values, stops enlarging. */
+function useNetwork(id) {
+  const n = P.NETWORKS[id];
+  S.net = id;
+  if (n && !n[S.format]) S.format = n.gif ? 'gif' : 'mp4';
+  if (n?.aspect && S.src && S.aspect !== n.aspect) setAspect(n.aspect);
+  fitNetwork(); applyMax();
+}
+/** Width for the place after a change of area or format. */
+function fitNetwork() {
+  if (!S.crop) return;
+  const set = S.net && P.networkSettings(S.net, S.format, S.crop, S[S.format].width);
+  S.mp4.enlarge = !!set?.enlarge;
+  if (set && set.width !== undefined) S[S.format].width = set.width;
+}
+function applyMax() {
+  const max = P.NETWORKS[S.net]?.[S.format]?.max ?? (S.net ? 0 : null);
+  if (max === null) return;
+  S.max = [...$('max').options].some((o) => o.value === String(max)) ? String(max) : 'custom';
+  if (S.max === 'custom') S.maxMB = max;
+}
+$('net').append(...Object.entries(P.NETWORKS).map(([id, n]) => new Option(n.name, id)));
+$('net').onchange = (e) => { useNetwork(e.target.value); renderSettings(); changed(); };
+/** A value set by hand: the settings are no longer the ones of the place. */
+const leaveNetwork = () => { S.net = ''; fitNetwork(); };
+
 // ---- settings ----
 function fillSelect(el, items, value) {
   el.replaceChildren(...items.map(([v, label]) => new Option(label, v)));
@@ -344,8 +497,9 @@ function fillSelect(el, items, value) {
 function renderWidths() {
   const W = S.crop ? S.crop.w : Infinity, o = S.crop ? P.outSize(S.crop) : null;
   const list = (S.format === 'gif' ? [960, 800, 640, 480, 320] : [1920, 1280, 960, 720]).filter((w) => w < W);
-  const want = S[S.format].width;
-  fillSelect($('width'), [[0, o ? `Original (${o.w})` : 'Original'], ...list.map((w) => [w, `${w} px`])], want < W ? want : 0);
+  const want = S[S.format].width, larger = S.format === 'mp4' && S.mp4.enlarge && want > W;
+  if (want && want < W && !list.includes(want)) { list.push(want); list.sort((a, b) => b - a); }
+  fillSelect($('width'), [...(larger ? [[want, `${want} px (enlarged)`]] : []), [0, o ? `Original (${o.w})` : 'Original'], ...list.map((w) => [w, `${w} px`])], larger || want < W ? want : 0);
 }
 function renderSettings() {
   for (const b of $('formatSeg').children) b.classList.toggle('on', b.dataset.f === S.format);
@@ -359,15 +513,19 @@ function renderSettings() {
   $('colors').value = String(S.gif.colors); $('dither').value = S.gif.dither;
   $('audio').checked = S.mp4.audio && (!S.src || S.src.audio); $('audio').disabled = !!S.src && !S.src.audio;
   $('max').value = S.max; $('customMax').hidden = S.max !== 'custom'; $('maxMB').value = S.maxMB;
+  $('net').value = S.net; $('netNote').textContent = P.networkLimits(S.net, S.format); $('netNote').hidden = !S.net;
 }
-$('formatSeg').onclick = (e) => { if (e.target.dataset.f) { S.format = e.target.dataset.f; renderSettings(); changed(); } };
-$('width').onchange = (e) => { S[S.format].width = +e.target.value; changed(); };
+$('formatSeg').onclick = (e) => { if (!e.target.dataset.f) return;
+  S.format = e.target.dataset.f;
+  if (S.net && !P.NETWORKS[S.net][S.format]) leaveNetwork(); else if (S.net) useNetwork(S.net);
+  renderSettings(); changed(); };
+$('width').onchange = (e) => { S[S.format].width = +e.target.value; if (P.networkSettings(S.net, S.format, S.crop, +e.target.value)?.width !== undefined) leaveNetwork(); renderSettings(); changed(); };
 $('fps').onchange = (e) => { S[S.format].fps = +e.target.value; changed(); };
 $('colors').onchange = (e) => { S.gif.colors = +e.target.value; changed(); };
 $('dither').onchange = (e) => { S.gif.dither = e.target.value; changed(); };
 $('audio').onchange = (e) => { S.mp4.audio = e.target.checked; changed(); };
-$('max').onchange = (e) => { S.max = e.target.value; renderSettings(); changed(); if (S.max === 'custom') $('maxMB').select(); };
-$('maxMB').oninput = (e) => { if (+e.target.value > 0) { S.maxMB = +e.target.value; changed(); } };
+$('max').onchange = (e) => { S.max = e.target.value; leaveNetwork(); renderSettings(); changed(); if (S.max === 'custom') $('maxMB').select(); };
+$('maxMB').oninput = (e) => { if (+e.target.value > 0) { S.maxMB = +e.target.value; if (S.net) { leaveNetwork(); $('net').value = ''; $('netNote').hidden = true; renderWidths(); } changed(); } };
 
 /** Call after anything that alters the output. */
 function changed() {
@@ -395,7 +553,7 @@ const estimateSoon = debounce(async () => {
 function renderSummary() {
   const est = $('estimate'), note = $('note');
   if (!S.src) { $('outInfo').textContent = est.textContent = ''; note.hidden = true; return; }
-  const max = maxBytes(), s = effective(), o = P.outSize(S.crop, s.width), dur = S.out - S.in;
+  const max = maxBytes(), s = effective(), o = P.outSize(S.crop, s.width, s.enlarge), dur = P.clipLength(S.parts);
   let text = '', hint = '';
   if (S.result) {
     const r = S.result;
@@ -409,8 +567,9 @@ function renderSummary() {
       text = known ? (max && estimate > max ? `up to ${P.formatSize(max)}` : `about ${P.formatSize(estimate)}`) : 'estimating…';
       if (known && max && estimate > max * 6) hint = `At this quality it would be about ${P.formatSize(estimate)}. Shorten the clip or use MP4 for a good result.`;
       else if (dur > LOOSE_GIF && !(known && estimate < 10 * P.MB)) hint = `A ${Math.round(dur)} s GIF gets very big. Select a shorter part, or use MP4.`;
-    } else if (max) text = `up to ${P.formatSize(max)}`;
+    } else if (max && max < dur * 2.5 * P.MB) text = `up to ${P.formatSize(max)}`; // 20 Mbit/s: a larger limit says nothing
   }
+  hint = P.networkTooLong(S.net, S.format, dur, s.fps || S.src.fps) || hint;
   est.textContent = text; note.textContent = hint; note.hidden = !hint;
 }
 
@@ -486,7 +645,7 @@ async function exportClip() {
   video.pause();
   const { path } = S.src, sep = path.includes('\\') ? '\\' : '/', ext = S.format;
   let to;
-  try { to = await host.pickSave(P.dirName(path) + sep + P.exportName(path, S.in, ext), ext); } catch (e) { return toast(message(e), true); }
+  try { to = await host.pickSave(P.dirName(path) + sep + P.exportName(path, S.parts[0][0], ext), ext); } catch (e) { return toast(message(e), true); }
   if (!to) return;
   if (samePath(to, path)) return toast('Choose another name: that is the original video.', true);
   const r = await makeResult();
@@ -520,12 +679,12 @@ function renderAll() {
   $('fileName').textContent = on ? S.src.path.split(/[\\/]/).pop() : '';
   $('fileMeta').textContent = on ? `${S.src.w} × ${S.src.h} · ${+S.src.fps.toFixed(2)} fps · ${P.formatTime(S.src.duration, 0)}` : '';
   if (on) { layoutFrame(); renderCrop(); renderRange(); }
-  renderSettings(); renderSummary();
+  renderSettings(); renderLogo(); renderSummary();
 }
 const browse = async () => { try { openVideo(await host.pickVideo()); } catch (e) { toast(message(e), true); } };
 $('btnOpen').onclick = browse;
 $('dropCard').onclick = (e) => { e.preventDefault(); browse(); };
-host.onDrop((show) => $('dropOverlay').classList.toggle('show', show), openVideo);
+host.onDrop((show) => $('dropOverlay').classList.toggle('show', show), (path) => (host.IMAGE_EXTS.includes(path.split('.').pop().toLowerCase()) ? loadLogo(path) : openVideo(path)));
 
 addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
@@ -538,16 +697,17 @@ addEventListener('keydown', (e) => {
   }
   if (!S.src || S.busy || e.ctrlKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
   const step = e.shiftKey ? 1 : 1 / S.src.fps;
-  const act = { ' ': togglePlay, i: setIn, o: setOut, z: zoomToClip,
+  const act = { ' ': togglePlay, i: setIn, o: setOut, n: addPart, delete: () => removePart(), z: zoomToClip,
     arrowleft: () => { video.pause(); seek(video.currentTime - step); }, arrowright: () => { video.pause(); seek(video.currentTime + step); },
-    home: () => seek(S.in), end: () => seek(S.out - 0.5 / S.src.fps) }[key];
+    home: () => seek(S.parts[0][0]), end: () => seek(S.parts.at(-1)[1] - 0.5 / S.src.fps) }[key];
   if (act) { e.preventDefault(); act(); }
 });
 addEventListener('contextmenu', (e) => { if (host.IS_TAURI && e.target.tagName !== 'INPUT') e.preventDefault(); });
 
 loadPrefs(); renderAll();
+if (S.logo.path) loadLogo(S.logo.path, true);
 if (!host.IS_TAURI) {
-  window.__clipforge = { S, openVideo };
+  window.__clipforge = { S, openVideo, loadLogo };
   const open = new URLSearchParams(location.search).get('open');
   if (open) openVideo(open);
 }

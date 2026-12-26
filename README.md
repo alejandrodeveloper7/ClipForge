@@ -4,7 +4,7 @@
 
 **From a long recording to the clip worth sharing.** ClipForge is a portable Windows app that turns gameplay videos into GIFs and short clips. Drop a recording, mark the moment, frame the part that matters and export it. Tell it the maximum file size and it finds the best quality that fits.
 
-![ClipForge with a gameplay video open: a 9:16 area over the image, the selected time in the timeline and the export options on the right](docs/images/screenshot.png)
+![ClipForge with a gameplay video open: a 9:16 area over the image, two selected parts in the timeline and the export options on the right](docs/images/screenshot.png)
 
 **Download:** get the latest `ClipForge-<version>-portable-win64.zip` from [Releases](../../releases), unzip the folder and run `ClipForge.exe`. There is nothing to install.
 
@@ -12,20 +12,24 @@
 
 - **Opens almost anything.** MP4, MKV, MOV, WebM, AVI and more, straight from OBS, Unity Recorder, a video editor or a phone.
 - **Fits the size limit for you.** Choose 5, 10, 20 MB or your own number. Quality goes down only as much as needed, and if a clip cannot fit, it tells you what length would.
+- **The best moments in a row.** Select several parts of a video and export them as one clip, back to back.
+- **Ready for each place.** Pick X, Discord, YouTube Shorts, TikTok, a Steam page and more, and the shape, size and limits are set for you.
 - **Any shape.** Keep the whole image, draw a free area, or use 16:9, 1:1 or 9:16 for vertical shorts.
-- **What you see is what you save.** Preview plays the real file in a loop before you export it.
-- **Precise on long videos.** Zoom the timeline, step frame by frame or type the exact times.
 
 ## All features
 
 - **Time:**
   - A timeline with thumbnails, two draggable ends and wheel zoom. While zoomed, drag with the right button to move along it; a bar shows which part of the video you are looking at.
   - Set the start and end while the video plays (`I` and `O`), or type them.
+  - Several parts in one clip: add them with a button or draw them with `Shift` + drag. They play one after another, with no gap, sound included.
   - The selection plays in a loop while you adjust it.
 - **Area:** full image, free rectangle, 16:9, 1:1 or 9:16, all of them movable and resizable on the video.
 - **GIF:** width, frame rate, number of colors and three dithering styles, with the final size estimated while you edit.
 - **MP4:** H.264 at high quality, with or without sound, at the original size or smaller.
 - **Maximum size:** works for both formats. It balances width, frame rate, colors and bitrate to stay just under the limit.
+- **Places to share:** X, Discord, Bluesky, Reddit, YouTube Shorts, TikTok, Instagram Reels, Steam pages and itch.io pages. Vertical ones come out at 1080 × 1920, and ClipForge warns you when the clip is too long for the place.
+- **Logo:** your own image in a corner, in three sizes and with adjustable opacity. It is remembered for the next clip.
+- **Preview:** plays the real file in a loop before you save it.
 - **Several clips from one video:** export as many as you like. Each one is listed with its size and a button that shows it in its folder.
 - **Your recordings are safe:** the original video is never modified.
 - **Shortcuts:**
@@ -34,6 +38,7 @@
   |---|---|
   | `Space` | Play or pause the selection |
   | `I` / `O` | Start / end the clip here |
+  | `N` / `Delete` | Add a part / remove the current one |
   | `←` / `→` | One frame back / forward (`Shift`: one second) |
   | `Home` / `End` | Go to the start / end of the clip |
   | `Z` | Zoom the timeline to the clip |

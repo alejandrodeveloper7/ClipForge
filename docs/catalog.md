@@ -29,13 +29,16 @@ Helpers: `ffmpeg_path`, `command` (no console window), `work_dir`, `in_work_dir`
 ## Planning (`src/plan.js`) – pure
 | Export | Purpose |
 |---|---|
-| `MB`, `MIN_CLIP`, `MIN_VIEW`, `GIF_FPS`, `MIN_GIF_WIDTH`, `ASPECTS`, `DITHER` | Constants |
+| `MB`, `MIN_CLIP`, `MIN_VIEW`, `MIN_PART`, `MAX_PARTS`, `GIF_FPS`, `MIN_GIF_WIDTH`, `ASPECTS`, `DITHER` | Constants |
 | `clamp`, `even` | Number helpers |
 | `clampView(a, b, duration)` | Part of the video the timeline shows |
-| `formatTime(t, decimals)`, `parseTime(text)`, `clampRange(a, b, duration, moved)` | Times and selection |
+| `formatTime(t, decimals)`, `parseTime(text)`, `clampRange(a, b, lo, hi, moved)` | Times and selection |
+| `clipLength`, `partBounds`, `partAt`, `partFor`, `addPart`, `sliceParts`, `nextPlay` | Parts of a clip (D-013) |
+| `NETWORKS`, `networkSettings`, `networkLimits`, `networkTooLong` | Places to share (D-014) |
+| `LOGO_SIZES`, `logoRect(logo, size)` | Logo position (D-015) |
 | `probeArgs(path)`, `parseProbe(log)` | → `{duration, w, h, fps, codec, audio}` or null |
 | `fullCrop`, `aspectCrop`, `moveCrop`, `resizeCrop` | Crop rectangles in source pixels |
-| `outSize(crop, width)` | Even output size, never enlarged; 0 = original |
+| `outSize(crop, width, enlarge)` | Even output size; 0 = original; grows only with `enlarge` |
 | `paletteArgs`, `gifArgs`, `mp4Args`, `mp4PassArgs`, `proxyArgs` | ffmpeg arguments |
 | `shrinkGif(s, crop, share)`, `nextShare(tries, max)` | GIF size search (D-004) |
 | `mp4Plan(job, s, max, safety)` | Bitrates and width for a size |
@@ -44,15 +47,17 @@ Helpers: `ffmpeg_path`, `command` (no console window), `work_dir`, `in_work_dir`
 
 ## Encoding (`src/encoder.js`)
 `render(io, job, settings, max, out, {onProgress, onNote}) → {path, size, w, h, fps}` · `estimateGif(io, job, s) → bytes` ·
-`class TooBig {seconds}`. `io = {run, size, temp, remove, move}`; `job = {path, w, h, fps, audio, in, out, crop}`.
+`class TooBig {seconds}`. `io = {run, size, temp, remove, move}`; `job = {path, w, h, fps, audio, parts, crop, logo?}`.
 
 ## Platform (`src/host.js`)
-`IS_TAURI`, `VIDEO_EXTS`, `Cancelled`, `ffmpeg(args, {signal, duration, onProgress, anyExit})`, `tempDir`, `fileSize`, `copyFile`,
-`moveFile`, `removeTemp`, `reveal`, `mediaUrl`, `pickVideo`, `pickSave`, `onDrop`.
+`IS_TAURI`, `VIDEO_EXTS`, `IMAGE_EXTS`, `Cancelled`, `ffmpeg(args, {signal, duration, onProgress, anyExit})`, `tempDir`, `fileSize`, `copyFile`,
+`moveFile`, `removeTemp`, `reveal`, `mediaUrl`, `pickVideo`, `pickImage`, `pickSave`, `onDrop`.
 
 ## UI patterns (`src/app.js`, `src/styles.css`)
 - `changed()` after anything that alters the output; `jobKey()` says if a result is still valid.
 - `drag(el, start, button = 0)`: pointer drag; `start` returns the move handler. `body.panning` = grabbing cursor. Used by grips, timeline and crop.
+- Parts: `setRange` edits the current one, `setParts` changes the list, `pickPart` selects. `buildParts` makes their elements.
+- Places: `useNetwork`, `fitNetwork` (after area or format changes), `leaveNetwork`. Logo: `loadLogo`, `logo()`, `renderMark()`.
 - Zoom: `setView(a, b)` is the only way to change `S.view`; `renderOverview()` draws the bar, `placeStrip()` moves the old thumbnails.
 - `setBusy(ctl)`, `makeResult()`, `toast(msg, err)`, `loading(text)`, `debounce`, `fillSelect(el, items, value)`.
 - `.card` + `.card-title`, `.srow` + `.lab`, `.seg` / `.seg.wide`, `button.primary`, `button.icon`, `.ic-*` masks, `.drop-card`.
@@ -60,7 +65,7 @@ Helpers: `ffmpeg_path`, `command` (no console window), `work_dir`, `in_work_dir`
 - Colors: MapForge's variables plus `--hot` (logo) and `--shade` (outside the crop and the selection).
 
 ## Dev
-`npm run dev` (`scripts/dev-server.mjs`): localhost only, `?open=/path` opens a video, `window.__clipforge` exposes `{S, openVideo}`.
+`npm run dev` (`scripts/dev-server.mjs`): localhost only, `?open=/path` opens a video, `window.__clipforge` exposes `{S, openVideo, loadLogo}`.
 
 `node scripts/demo/make.mjs`: makes `docs/images/` (needs Playwright and ffmpeg). `scripts/demo/scene.js` exports `scene(g, t)`, the
 original demo game drawn on a canvas.

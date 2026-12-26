@@ -3,10 +3,30 @@
 
 export const MB = 1_000_000; // decimal, so a file under "10 MB" also fits where MB means MiB
 export const MIN_CLIP = 0.1; // seconds
+export const MIN_PART = 0.3; // shortest free time worth a new part, seconds
+export const MAX_PARTS = 30;
 export const MIN_VIEW = 0.5; // shortest part the timeline can show, seconds
 export const GIF_FPS = [50, 100 / 3, 25, 20, 50 / 3, 15, 12.5, 10]; // GIF delays are hundredths of a second
 export const MIN_GIF_WIDTH = 240;
 export const ASPECTS = { full: null, free: null, '16:9': 16 / 9, '1:1': 1, '9:16': 9 / 16 };
+
+export const LOGO_SIZES = { small: 0.12, medium: 0.2, large: 0.3 };
+
+/**
+ * What each place accepts, checked in December 2026 (D-014). `max` in MB, `seconds` and `frames` = longest clip,
+ * `side` = longest side worth sending, `enlarge` = fill that side even when the crop is smaller.
+ */
+export const NETWORKS = {
+  x: { name: 'X', gif: { max: 15, side: 1280, frames: 350 }, mp4: { max: 512, side: 1280, seconds: 140, note: 'without Premium' } },
+  discord: { name: 'Discord', gif: { max: 20 }, mp4: { max: 20, note: 'without Nitro' } },
+  bluesky: { name: 'Bluesky', mp4: { max: 300, side: 1920, seconds: 600 } },
+  reddit: { name: 'Reddit', gif: { max: 20 }, mp4: { max: 1000, side: 1920, seconds: 900 } },
+  shorts: { name: 'YouTube Shorts', aspect: '9:16', mp4: { side: 1920, enlarge: true, seconds: 180 } },
+  tiktok: { name: 'TikTok', aspect: '9:16', mp4: { max: 1000, side: 1920, enlarge: true, seconds: 600 } },
+  reels: { name: 'Instagram Reels', aspect: '9:16', mp4: { side: 1920, enlarge: true, seconds: 180 } },
+  steam: { name: 'Steam page', gif: { max: 5, note: 'all the images of the page together: 15 MB' } },
+  itch: { name: 'itch.io page', gif: { max: 3, width: 560 } },
+};
 
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const even = (v) => Math.max(2, Math.round(v / 2) * 2);
@@ -31,12 +51,62 @@ export function parseTime(text) {
   return parts.reduce((acc, p) => acc * 60 + Number(p), 0);
 }
 
-/** Keep a selection inside the video, at least MIN_CLIP long. `moved` is the edge that gives way. */
-export function clampRange(a, b, duration, moved = 'out') {
-  const min = Math.min(MIN_CLIP, duration);
-  if (moved === 'in') { b = clamp(b, min, duration); a = clamp(a, 0, b - min); }
-  else { a = clamp(a, 0, duration - min); b = clamp(b, a + min, duration); }
+// ---- parts: the selections that make the clip, [[start, end], ...] in seconds, in order and without overlaps ----
+/** Keep a part between `lo` and `hi`, at least MIN_CLIP long. `moved` is the edge that gives way. */
+export function clampRange(a, b, lo, hi, moved = 'out') {
+  const min = Math.min(MIN_CLIP, hi - lo);
+  if (moved === 'in') { b = clamp(b, lo + min, hi); a = clamp(a, lo, b - min); }
+  else { a = clamp(a, lo, hi - min); b = clamp(b, a + min, hi); }
   return [a, b];
+}
+
+export const clipLength = (parts) => parts.reduce((sum, [a, b]) => sum + b - a, 0);
+
+/** Room of part `i`: from the end of the previous one to the start of the next one. */
+export const partBounds = (parts, i, duration) => [i > 0 ? parts[i - 1][1] : 0, i < parts.length - 1 ? parts[i + 1][0] : duration];
+
+/** Index of the part at a time, or -1. */
+export const partAt = (parts, t) => parts.findIndex(([a, b]) => t >= a && t <= b);
+
+/** Which part "start here" (edge "in") or "end here" ("out") should change. */
+export function partFor(parts, cur, t, edge, duration) {
+  const at = partAt(parts, t), [lo, hi] = partBounds(parts, cur, duration);
+  if (at >= 0) return parts[cur][0] <= t && t <= parts[cur][1] ? cur : at;
+  if (t >= lo && t <= hi) return cur;
+  if (edge === 'in') { const next = parts.findIndex(([a]) => a > t); return next < 0 ? parts.length - 1 : next; }
+  return Math.max(0, parts.findLastIndex(([, b]) => b < t));
+}
+
+/** Put a new part in the free time at `t`, or in the next free time. null when there is no room. */
+export function addPart(parts, t, duration, length = 2) {
+  const gaps = [];
+  for (let i = 0; i <= parts.length; i++) {
+    const a = i ? parts[i - 1][1] : 0, b = i < parts.length ? parts[i][0] : duration;
+    if (b - a >= MIN_PART) gaps.push({ a, b, i });
+  }
+  const gap = gaps.find((g) => t >= g.a && t < g.b) || gaps.find((g) => g.a >= t) || gaps.at(-1);
+  if (!gap) return null;
+  const len = Math.min(length, gap.b - gap.a), a = clamp(t, gap.a, gap.b - len);
+  return { parts: parts.toSpliced(gap.i, 0, [a, a + len]), index: gap.i };
+}
+
+/** The piece of the joined clip from `from` to `to`, as parts of the video. */
+export function sliceParts(parts, from, to) {
+  const out = [];
+  let at = 0;
+  for (const [a, b] of parts) {
+    const x = Math.max(from, at), y = Math.min(to, at + b - a);
+    if (y - x > 0) out.push([a + x - at, a + y - at]);
+    at += b - a;
+  }
+  const long = out.filter(([a, b]) => b - a >= 0.02); // less than a frame is not worth a cut
+  return long.length ? long : out.slice(0, 1);
+}
+
+/** Playback: where to jump from `t`, or null to go on. After the last part it starts again. */
+export function nextPlay(parts, t) {
+  if (parts.some(([a, b]) => t >= a - 0.05 && t < b)) return null;
+  return (parts.find(([a]) => a > t) || parts[0])[0];
 }
 
 /** Keep the part of the video that the timeline shows inside the video, without changing its length when it only moves. */
@@ -107,23 +177,50 @@ export function resizeCrop(c, handle, px, py, vw, vh, ratio = null, min = 32) {
 }
 
 // ---- output ----
-/** Output size for a crop at a width (0 = original). Never enlarges. Both sides are even. */
-export function outSize(crop, width = 0) {
-  if (!width || width >= crop.w) return { w: evenDown(crop.w), h: evenDown(crop.h) };
-  const w = even(width);
-  return { w, h: even((w * crop.h) / crop.w) };
+/**
+ * Output size for a crop at a width (0 = original). Both sides are even. Only `enlarge` makes it bigger than the crop.
+ * A crop with a known ratio gets that exact ratio: 607 × 1080 becomes 1080 × 1920, not 1922.
+ */
+export function outSize(crop, width = 0, enlarge = false) {
+  if (!width || (width >= crop.w && !(enlarge && width > crop.w))) return { w: evenDown(crop.w), h: evenDown(crop.h) };
+  const w = even(width), h = (w * crop.h) / crop.w;
+  const ratio = Object.values(ASPECTS).find((r) => r && Math.abs(crop.w - crop.h * r) <= 1);
+  return { w, h: even(ratio ? w / ratio : h) };
 }
 
-const cutArgs = (job) => ['-ss', num(job.in), '-t', num(job.out - job.in), '-i', job.path];
+/** Where the logo goes in a w × h image: `size` is its width compared with the average side. */
+export function logoRect(logo, { w, h }) {
+  const side = (w + h) / 2, margin = Math.round(side * 0.03);
+  let lw = side * LOGO_SIZES[logo.size], lh = (lw * logo.h) / logo.w;
+  const k = Math.min(1, (w - margin * 2) / lw, (h * 0.4) / lh);
+  lw = Math.max(1, Math.round(lw * k)); lh = Math.max(1, Math.round(lh * k));
+  return { x: logo.corner.includes('l') ? margin : w - margin - lw, y: logo.corner.includes('t') ? margin : h - margin - lh, w: lw, h: lh };
+}
 
-function videoFilter(job, { width, fps }) {
-  const o = outSize(job.crop, width), f = [];
+/**
+ * Inputs and filters that join the parts, crop, scale and add the logo. The image ends in [v].
+ * `next` is the index of the next input; `sound` is what to -map for the audio.
+ */
+function picture(job, s, audio = false) {
+  const n = job.parts.length, inputs = job.parts.flatMap(([a, b]) => ['-ss', num(a), '-t', num(b - a), '-i', job.path]);
+  const o = outSize(job.crop, s.width, s.enlarge), f = [], graph = [];
+  if (n > 1) graph.push(job.parts.map((_, i) => `[${i}:v:0]${audio ? `[${i}:a:0]` : ''}`).join('') + `concat=n=${n}:v=1:a=${audio ? 1 : 0}[joined]${audio ? '[sound]' : ''}`);
   // At original size an odd crop loses one pixel instead of being resampled.
-  const c = !width || width >= job.crop.w ? { ...job.crop, ...o } : job.crop;
+  const same = Math.abs(o.w - job.crop.w) < 2 && Math.abs(o.h - job.crop.h) < 2, c = same ? { ...job.crop, ...o } : job.crop;
   if (c.x || c.y || c.w !== job.w || c.h !== job.h) f.push(`crop=${c.w}:${c.h}:${c.x}:${c.y}:exact=1`);
-  if (fps) f.push(`fps=${num(fps)}`);
+  if (s.fps) f.push(`fps=${num(s.fps)}`);
   if (o.w !== c.w || o.h !== c.h) f.push(`scale=${o.w}:${o.h}:flags=lanczos`);
-  return [...f, 'setsar=1'].join(',');
+  f.push('setsar=1');
+  graph.push(`${n > 1 ? '[joined]' : '[0:v:0]'}${f.join(',')}${job.logo ? '[image]' : '[v]'}`);
+  let next = n;
+  if (job.logo) {
+    const r = logoRect(job.logo, o);
+    inputs.push('-i', job.logo.path);
+    graph.push(`[${next}:v:0]format=rgba,scale=${r.w}:${r.h}:flags=lanczos,colorchannelmixer=aa=${num(job.logo.opacity)}[logo]`,
+      `[image][logo]overlay=${r.x}:${r.y}:format=auto[v]`);
+    next++;
+  }
+  return { inputs, graph: graph.join(';'), next, sound: n > 1 ? '[sound]' : '0:a:0' };
 }
 
 export const probeArgs = (path) => ['-hide_banner', '-nostdin', '-i', path];
@@ -131,37 +228,70 @@ const HEAD = ['-hide_banner', '-nostdin', '-y'];
 export const DITHER = { smooth: 'sierra2_4a', pattern: 'bayer:bayer_scale=3', off: 'none' };
 
 export function paletteArgs(job, s, palette) {
-  return [...HEAD, ...cutArgs(job), '-an', '-vf', `${videoFilter(job, s)},palettegen=max_colors=${s.colors}`,
-    '-frames:v', '1', '-update', '1', palette];
+  const p = picture(job, s);
+  return [...HEAD, ...p.inputs, '-an', '-filter_complex', `${p.graph};[v]palettegen=max_colors=${s.colors}[p]`,
+    '-map', '[p]', '-frames:v', '1', '-update', '1', palette];
 }
 
 export function gifArgs(job, s, palette, out) {
-  return [...HEAD, ...cutArgs(job), '-i', palette, '-an', '-lavfi',
-    `[0:v:0]${videoFilter(job, s)}[v];[v][1:v]paletteuse=dither=${DITHER[s.dither]}:diff_mode=rectangle`,
-    '-loop', '0', '-f', 'gif', out];
+  const p = picture(job, s);
+  return [...HEAD, ...p.inputs, '-i', palette, '-an', '-filter_complex',
+    `${p.graph};[v][${p.next}:v]paletteuse=dither=${DITHER[s.dither]}:diff_mode=rectangle[g]`,
+    '-map', '[g]', '-loop', '0', '-f', 'gif', out];
 }
 
-const mp4Video = (job, s) => ['-map', '0:v:0', '-vf', videoFilter(job, s), '-c:v', 'libx264', '-preset', 'medium', '-pix_fmt', 'yuv420p'];
-const mp4Audio = (job, s, kbps) => (s.audio && job.audio ? ['-map', '0:a:0', '-c:a', 'aac', '-ac', '2', '-b:a', `${kbps}k`] : ['-an']);
+/** `kbps` = 0 leaves the sound out. */
+function mp4(job, s, kbps, quality, output) {
+  const audio = kbps > 0 && s.audio && job.audio, p = picture(job, s, audio);
+  return [...HEAD, ...p.inputs, '-filter_complex', p.graph, '-map', '[v]', '-c:v', 'libx264', '-preset', 'medium', '-pix_fmt', 'yuv420p',
+    '-fps_mode', 'vfr', ...quality, // both passes must count the same frames (M-003)
+    ...(audio ? ['-map', p.sound, '-c:a', 'aac', '-ac', '2', '-b:a', `${kbps}k`] : ['-an']), ...output];
+}
+const toMp4 = (out) => ['-movflags', '+faststart', '-f', 'mp4', out];
 
 /** One pass at constant quality: used when there is no limit, or to see if the clip already fits. */
-export function mp4Args(job, s, out) {
-  return [...HEAD, ...cutArgs(job), ...mp4Video(job, s), '-crf', '18', ...mp4Audio(job, s, 160),
-    '-movflags', '+faststart', '-f', 'mp4', out];
-}
+export const mp4Args = (job, s, out) => mp4(job, s, 160, ['-crf', '18'], toMp4(out));
 
 /** Two passes at a bitrate, to land just under a size. */
-export function mp4PassArgs(job, s, rate, pass, log, out) {
-  const video = [...HEAD, ...cutArgs(job), ...mp4Video(job, s), '-b:v', `${rate.video}k`, '-pass', String(pass), '-passlogfile', log];
-  return pass === 1 ? [...video, '-an', '-f', 'null', '-']
-    : [...video, ...mp4Audio(job, s, rate.audio), '-movflags', '+faststart', '-f', 'mp4', out];
-}
+export const mp4PassArgs = (job, s, rate, pass, log, out) => mp4(job, s, pass === 1 ? 0 : rate.audio,
+  ['-b:v', `${rate.video}k`, '-pass', String(pass), '-passlogfile', log], pass === 1 ? ['-f', 'null', '-'] : toMp4(out));
 
 /** Light copy for the preview when the webview cannot play the original. */
 export function proxyArgs(path, h, out) {
   return [...HEAD, '-i', path, '-map', '0:v:0', '-map', '0:a:0?', '-vf', `scale=-2:${even(Math.min(h, 720))}`,
     '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '8', '-b:v', '4M', '-g', '15', '-pix_fmt', 'yuv420p',
     '-c:a', 'libvorbis', '-f', 'webm', out];
+}
+
+// ---- places to share ----
+/** Settings for a place: {max, enlarge, width?}. No `width` = keep the chosen one. null when it does not take that format. */
+export function networkSettings(id, format, crop, width = 0) {
+  const p = NETWORKS[id]?.[format];
+  if (!p) return null;
+  const long = Math.max(crop.w, crop.h), cap = p.side ? even((p.side * crop.w) / long) : Infinity;
+  const enlarge = !!p.enlarge && long < p.side && Math.abs(crop.w - (crop.h * 9) / 16) <= 1;
+  const set = { max: p.max || 0, enlarge };
+  if (p.width) set.width = p.width < crop.w ? p.width : 0;
+  else if (enlarge) set.width = cap;
+  else if (format === 'mp4') set.width = cap < crop.w ? cap : 0;
+  else if (Math.min(width || Infinity, crop.w) > cap) set.width = cap;
+  return set;
+}
+
+/** "Up to 512 MB and 2:20, without Premium." */
+export function networkLimits(id, format) {
+  const p = NETWORKS[id]?.[format];
+  if (!p) return '';
+  const limits = [p.max && (p.max >= 1000 ? `${p.max / 1000} GB` : `${p.max} MB`), p.seconds && formatTime(p.seconds, 0), p.frames && `${p.frames} frames`].filter(Boolean);
+  return `Up to ${limits.join(' and ')}${p.note ? `, ${p.note}` : ''}.`;
+}
+
+/** Warning when the clip is too long for the place, or ''. */
+export function networkTooLong(id, format, seconds, fps) {
+  const p = NETWORKS[id]?.[format], name = NETWORKS[id]?.name;
+  if (p?.seconds && seconds > p.seconds + 0.05) return `${name} takes up to ${formatTime(p.seconds, 0)} and this clip lasts ${formatTime(seconds, 0)}.`;
+  if (p?.frames && seconds * fps > p.frames + 1) return `${name} takes GIFs of up to ${p.frames} frames: ${(p.frames / fps).toFixed(1)} s at this frame rate.`;
+  return '';
 }
 
 // ---- size limit ----
@@ -195,10 +325,10 @@ export function nextShare(tries, max) {
 
 /** Bitrates in kbit/s for a size, and a smaller frame when the bitrate cannot carry the full one. */
 export function mp4Plan(job, s, max, safety = 0.97) {
-  const dur = job.out - job.in, total = (max * 8 * safety) / dur / 1000;
+  const dur = clipLength(job.parts), total = (max * 8 * safety) / dur / 1000;
   const audio = s.audio && job.audio ? (total > 1000 ? 128 : 64) : 0;
   const video = Math.floor(total - audio);
-  const size = outSize(job.crop, s.width), fps = s.fps || job.fps;
+  const size = outSize(job.crop, s.width, s.enlarge), fps = s.fps || job.fps;
   const pixels = (Math.max(video, 1) * 1000) / (fps * 0.045); // about 0.045 bits per pixel still looks fine
   const k = Math.min(1, Math.sqrt(pixels / (size.w * size.h)));
   const minW = Math.min(size.w, 320);

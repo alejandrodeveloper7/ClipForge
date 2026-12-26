@@ -1,7 +1,7 @@
 // Runs the ffmpeg jobs that plan.js describes. No DOM and no Tauri: `io` does the work.
 // io = { run(args, {duration, onProgress}) , size(path), temp(name), remove(path) }
 import {
-  gifArgs, gifEstimate, mp4Args, mp4PassArgs, mp4Plan, nextShare, outSize, paletteArgs, shrinkGif,
+  clipLength, gifArgs, gifEstimate, mp4Args, mp4PassArgs, mp4Plan, nextShare, outSize, paletteArgs, shrinkGif, sliceParts,
 } from './plan.js';
 
 /** The clip cannot get under the limit. `seconds` = a length that should fit. */
@@ -11,7 +11,7 @@ export class TooBig extends Error {
 
 let serial = 0;
 const part = (onProgress, from, to) => (f) => onProgress && onProgress(from + (to - from) * f);
-const clip = (job) => job.out - job.in;
+const clip = (job) => clipLength(job.parts);
 
 async function encodeGif(io, job, s, out, onProgress) {
   const palette = io.temp(`palette-${++serial}.png`);
@@ -28,12 +28,11 @@ export async function estimateGif(io, job, s) {
   const len = Math.max(0.5, 5 / s.fps);
   const palette = io.temp(`palette-${++serial}.png`), out = io.temp(`sample-${serial}.gif`);
   try {
-    const spots = dur <= len * 4 ? [[job.in, job.out]] : [0.15, 0.5, 0.85].map((f) => {
-      const a = job.in + (dur - len) * f;
-      return [a, a + len];
-    });
-    await io.run(paletteArgs({ ...job, in: spots[0][0], out: spots[0][1] }, s, palette));
-    const measure = async (a, b) => { await io.run(gifArgs({ ...job, in: a, out: b }, s, palette, out)); return io.size(out); };
+    // Times inside the joined clip, whatever part of the video they come from.
+    const spots = dur <= len * 4 ? [[0, dur]] : [0.15, 0.5, 0.85].map((f) => [(dur - len) * f, (dur - len) * f + len]);
+    const piece = (a, b) => ({ ...job, parts: sliceParts(job.parts, a, b) });
+    await io.run(paletteArgs(piece(...spots[0]), s, palette));
+    const measure = async (a, b) => { await io.run(gifArgs(piece(a, b), s, palette, out)); return io.size(out); };
     if (spots.length === 1) return await measure(...spots[0]);
     const mid = spots[1][0];
     const first = await measure(mid, mid + 0.9 / s.fps);
@@ -71,7 +70,7 @@ async function renderGif(io, job, s, max, out, onProgress, onNote) {
 }
 
 async function renderMp4(io, job, s, max, out, onProgress, onNote) {
-  const done = async (used) => ({ path: out, size: await io.size(out), ...outSize(job.crop, used.width), fps: used.fps || job.fps });
+  const done = async (used) => ({ path: out, size: await io.size(out), ...outSize(job.crop, used.width, used.enlarge), fps: used.fps || job.fps });
   await io.run(mp4Args(job, s, out), { duration: clip(job), onProgress: part(onProgress, 0, max ? 0.34 : 1) });
   if (!max || (await io.size(out)) <= max) return done(s);
   if (onNote) onNote('Adjusting to the size limit');
@@ -89,7 +88,8 @@ async function renderMp4(io, job, s, max, out, onProgress, onNote) {
 }
 
 /**
- * job = {path, w, h, fps, audio, in, out, crop}; settings = {format, width, fps, colors, dither, audio}.
+ * job = {path, w, h, fps, audio, parts, crop, logo?}; settings = {format, width, enlarge, fps, colors, dither, audio}.
+ * parts = [[start, end], ...]; logo = {path, w, h, corner, size, opacity}.
  * max = bytes, 0 = no limit. Resolves to {path, size, w, h, fps}; throws TooBig when nothing fits.
  */
 export function render(io, job, settings, max, out, { onProgress, onNote } = {}) {
