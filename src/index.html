@@ -56,13 +56,16 @@
         <button id="btnZoomAll" title="Show the whole video in the timeline">Whole video</button>
         <button id="btnSelAll" title="Select the whole video (Ctrl+A)">Select all</button>
       </div>
-      <div class="timeline" id="timeline">
-        <canvas id="strip"></canvas>
+      <div class="timeline" id="timeline" title="Wheel: zoom. Right-drag: move along the video.">
+        <div class="strip-box"><canvas id="strip"></canvas></div>
         <div class="shade" id="shadeL"></div><div class="shade" id="shadeR"></div>
         <div class="sel" id="sel"><i class="grip l" data-g="in"></i><i class="grip r" data-g="out"></i></div>
         <div class="playhead" id="playhead"></div>
       </div>
-      <div class="ruler"><span id="viewA"></span><span id="viewB"></span></div>
+      <div class="overview" id="overview" title="The whole video. Drag the box to move the zoomed part.">
+        <i class="ov-sel" id="ovSel"></i><i class="ov-head" id="ovHead"></i><i class="ov-view" id="ovView"></i>
+      </div>
+      <div class="ruler"><span id="viewA"></span><span class="zoom-note" id="zoomNote"></span><span id="viewB"></span></div>
     </div>
   </section>
 

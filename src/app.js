@@ -19,6 +19,7 @@ const S = {
   max: '0', maxMB: 8,   // select value; custom MB
   result: null,         // {key, path, url, size, w, h, fps}
   exports: [], busy: null, tmp: '', strip: null,
+  stripView: null,      // the view the thumbnails on screen were drawn for
 };
 
 // ---- small helpers ----
@@ -121,7 +122,7 @@ function setSource(src) {
   S.view = { a: 0, b: src.duration };
   S.aspect = 'full'; S.crop = P.fullCrop(src.w, src.h);
   dropResult(); showView('source');
-  $('strip').getContext('2d').clearRect(0, 0, 1e5, 1e5);
+  S.stripView = null; $('strip').getContext('2d').clearRect(0, 0, 1e5, 1e5);
   renderAll(); drawStrip(); changed();
 }
 
@@ -146,19 +147,31 @@ function renderRange() {
   for (const [id, t] of [['inTime', S.in], ['outTime', S.out]]) if (document.activeElement !== $(id)) { $(id).value = P.formatTime(t); $(id).classList.remove('bad'); }
   $('clipLen').textContent = `${(S.out - S.in).toFixed(2)} s`;
   $('viewA').textContent = P.formatTime(S.view.a, 1); $('viewB').textContent = P.formatTime(S.view.b, 1);
-  renderPlayhead();
+  renderOverview(); placeStrip(); renderPlayhead();
+}
+const isZoomed = () => S.view.b - S.view.a < S.src.duration - 0.001;
+function renderOverview() {
+  const d = S.src.duration, pct = (t) => (t / d) * 100 + '%', { a, b } = S.view, zoomed = isZoomed(), x = d / (b - a);
+  $('overview').classList.toggle('idle', !zoomed);
+  $('ovSel').style.left = pct(S.in); $('ovSel').style.width = pct(S.out - S.in);
+  $('ovView').style.left = pct(a); $('ovView').style.width = pct(b - a);
+  $('zoomNote').textContent = zoomed ? `Zoom ${x < 10 ? x.toFixed(1) : Math.round(x)}× · right-drag to move` : '';
+}
+/** Until the thumbnails are drawn again, move and stretch the old ones to where they belong. */
+function placeStrip() {
+  const v = S.stripView, len = S.view.b - S.view.a;
+  $('strip').style.transform = v ? `translateX(${((v.a - S.view.a) / len) * 100}%) scaleX(${(v.b - v.a) / len})` : '';
 }
 function renderPlayhead() {
   const x = xOf(video.currentTime);
   $('playhead').hidden = x < 0 || x > 100;
   $('playhead').style.left = x + '%';
+  $('ovHead').style.left = (video.currentTime / S.src.duration) * 100 + '%';
   $('now').textContent = P.formatTime(video.currentTime);
 }
 
 function setView(a, b) {
-  const d = S.src.duration, len = P.clamp(b - a, Math.min(0.5, d), d);
-  a = P.clamp(a, 0, d - len);
-  S.view = { a, b: a + len };
+  S.view = P.clampView(a, b, S.src.duration);
   renderRange(); drawStripSoon();
 }
 
@@ -172,8 +185,12 @@ async function drawStrip() {
   if (!W || !H) return;
   if (thumbs.src !== video.src) { thumbs.src = video.src; await new Promise((r) => { thumbs.onloadeddata = thumbs.onerror = r; }); }
   if (S.strip !== token) return;
-  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const old = S.stripView && c.width && new OffscreenCanvas(c.width, c.height), from = S.stripView;
+  old?.getContext('2d').drawImage(c, 0, 0);
+  c.width = W; c.height = H;
   const g = c.getContext('2d'), { a, b } = S.view, n = Math.max(1, Math.min(24, Math.ceil(W / (H * (S.src.w / S.src.h))))), w = W / n;
+  if (old) g.drawImage(old, ((from.a - a) / (b - a)) * W, 0, ((from.b - from.a) / (b - a)) * W, H);
+  S.stripView = { a, b }; placeStrip();
   for (let i = 0; i < n; i++) {
     const t = a + ((i + 0.5) / n) * (b - a);
     await new Promise((r) => { const id = setTimeout(r, 3000); thumbs.onseeked = () => { clearTimeout(id); r(); }; thumbs.currentTime = t; });
@@ -184,9 +201,9 @@ async function drawStrip() {
 }
 const drawStripSoon = debounce(drawStrip, 200);
 
-function drag(el, start) {
+function drag(el, start, button = 0) {
   el.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !S.src) return;
+    if (e.button !== button || !S.src) return;
     const move = start(e);
     if (!move) return;
     e.preventDefault(); e.stopPropagation(); document.activeElement?.blur();
@@ -206,6 +223,22 @@ for (const grip of document.querySelectorAll('.grip')) {
   });
 }
 drag($('timeline'), (e) => { showView('source'); seek(timeAt(e.clientX)); return (m) => seek(timeAt(m.clientX)); });
+// Right-drag moves along a zoomed timeline; so does the box in the overview.
+drag($('timeline'), (e) => {
+  if (!isZoomed()) return null;
+  const { a, b } = S.view, perPx = (b - a) / $('timeline').clientWidth;
+  document.body.classList.add('panning');
+  return (m) => { const d = (e.clientX - m.clientX) * perPx; setView(a + d, b + d); };
+}, 2);
+drag($('overview'), (e) => {
+  const box = $('overview').getBoundingClientRect(), perPx = S.src.duration / box.width, len = S.view.b - S.view.a;
+  if (e.target !== $('ovView')) { const t = (e.clientX - box.left) * perPx; setView(t - len / 2, t + len / 2); }
+  const { a } = S.view;
+  document.body.classList.add('panning');
+  return (m) => { const d = (m.clientX - e.clientX) * perPx; setView(a + d, a + d + len); };
+});
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => document.body.classList.remove('panning'), true);
+$('timeline').addEventListener('contextmenu', (e) => e.preventDefault());
 $('timeline').addEventListener('wheel', (e) => {
   if (!S.src) return;
   e.preventDefault();

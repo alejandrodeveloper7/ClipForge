@@ -118,7 +118,9 @@ video, .result img { display: block; width: 100%; height: 100%; }
 input.t { width: 82px; text-align: center; font-variant-numeric: tabular-nums; }
 input.bad { border-color: var(--danger); }
 .timeline { position: relative; height: 58px; background: #14151a; border-radius: 6px; cursor: pointer; touch-action: none; }
-#strip { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 6px; }
+body.panning, body.panning * { cursor: grabbing !important; }
+.strip-box { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; }
+#strip { width: 100%; height: 100%; display: block; transform-origin: 0 0; }
 .shade { position: absolute; top: 0; bottom: 0; background: var(--shade); pointer-events: none; }
 #shadeL { left: 0; border-radius: 6px 0 0 6px; } #shadeR { right: 0; border-radius: 0 6px 6px 0; }
 .sel { position: absolute; top: -2px; bottom: -2px; border: 2px solid var(--accent); border-radius: 5px; pointer-events: none; }
@@ -126,6 +128,15 @@ input.bad { border-color: var(--danger); }
 .grip::after { content: ''; position: absolute; left: 4px; top: 35%; bottom: 35%; width: 2px; background: #fff; border-radius: 1px; }
 .grip.l { right: 100%; border-radius: 5px 0 0 5px; } .grip.r { left: 100%; border-radius: 0 5px 5px 0; }
 .playhead { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+/* the whole video, with a box on the part the timeline shows; only while zoomed */
+.overview { position: relative; height: 12px; margin-top: 7px; background: #14151a; border-radius: 4px; cursor: pointer; touch-action: none; overflow: hidden; }
+.overview.idle { visibility: hidden; }
+.overview i { position: absolute; top: 0; bottom: 0; }
+.ov-sel { background: var(--accent); opacity: .55; top: 4px !important; bottom: 4px !important; min-width: 2px; }
+.ov-head { width: 2px; margin-left: -1px; background: #fff; }
+.ov-view { min-width: 14px; border: 1.5px solid #aeb4c4; border-radius: 4px; background: rgba(255,255,255,.14); cursor: grab; }
+.overview:hover .ov-view { border-color: #fff; }
+.zoom-note { color: var(--text); }
 .ruler { display: flex; justify-content: space-between; color: var(--faint); font-size: 11px; margin-top: 5px; font-variant-numeric: tabular-nums; }
 
 .toast { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); background: #262a35; border: 1px solid #3d4252; padding: 9px 16px; border-radius: 8px; z-index: 70; box-shadow: 0 8px 24px rgba(0,0,0,.4); }

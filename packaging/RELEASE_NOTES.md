@@ -1,9 +1,8 @@
-First version of ClipForge: turn a gameplay recording into a GIF or a short MP4.
+A zoomed timeline is now easy to read and to move around.
 
-- Open MP4, MKV, MOV, WebM, AVI and more, by button or by dropping the file.
-- Select the time on a timeline with thumbnails and zoom, or type it.
-- Keep the whole image, draw a free area, or use 16:9, 1:1 or 9:16.
-- Export a GIF, or an MP4 with sound, with an optional maximum file size.
-- Preview the real file in a loop before saving it.
+- Drag the timeline with the right mouse button to move along the video.
+- While zoomed, a bar below the timeline shows the whole video, with a box on the part you are looking at. Drag the box to move.
+- The zoom level is shown under the timeline.
+- Thumbnails follow the timeline while it moves.
 
 **To use it:** download the zip below, unzip the folder and run `ClipForge.exe`. Windows 11, no install.

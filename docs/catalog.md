@@ -29,8 +29,9 @@ Helpers: `ffmpeg_path`, `command` (no console window), `work_dir`, `in_work_dir`
 ## Planning (`src/plan.js`) – pure
 | Export | Purpose |
 |---|---|
-| `MB`, `MIN_CLIP`, `GIF_FPS`, `MIN_GIF_WIDTH`, `ASPECTS`, `DITHER` | Constants |
+| `MB`, `MIN_CLIP`, `MIN_VIEW`, `GIF_FPS`, `MIN_GIF_WIDTH`, `ASPECTS`, `DITHER` | Constants |
 | `clamp`, `even` | Number helpers |
+| `clampView(a, b, duration)` | Part of the video the timeline shows |
 | `formatTime(t, decimals)`, `parseTime(text)`, `clampRange(a, b, duration, moved)` | Times and selection |
 | `probeArgs(path)`, `parseProbe(log)` | → `{duration, w, h, fps, codec, audio}` or null |
 | `fullCrop`, `aspectCrop`, `moveCrop`, `resizeCrop` | Crop rectangles in source pixels |
@@ -51,7 +52,8 @@ Helpers: `ffmpeg_path`, `command` (no console window), `work_dir`, `in_work_dir`
 
 ## UI patterns (`src/app.js`, `src/styles.css`)
 - `changed()` after anything that alters the output; `jobKey()` says if a result is still valid.
-- `drag(el, start)`: pointer drag; `start` returns the move handler. Used by grips, timeline and crop.
+- `drag(el, start, button = 0)`: pointer drag; `start` returns the move handler. `body.panning` = grabbing cursor. Used by grips, timeline and crop.
+- Zoom: `setView(a, b)` is the only way to change `S.view`; `renderOverview()` draws the bar, `placeStrip()` moves the old thumbnails.
 - `setBusy(ctl)`, `makeResult()`, `toast(msg, err)`, `loading(text)`, `debounce`, `fillSelect(el, items, value)`.
 - `.card` + `.card-title`, `.srow` + `.lab`, `.seg` / `.seg.wide`, `button.primary`, `button.icon`, `.ic-*` masks, `.drop-card`.
 - `data-only="gif|mp4"` shows a control for one format.
