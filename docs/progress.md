@@ -1,11 +1,14 @@
 # Progress
 
-_Last updated: 2026-12-25 · Version: 0.1.0 (phase 1: from a video to a GIF or clip)_
+_Last updated: 2026-12-26 · Version: 0.1.1 (phase 1: from a video to a GIF or clip)_
 
 ## State
 v0.1.0 is released. The UI was checked in headless Chromium through the dev server with a real ffmpeg (open, time, area,
 preview, size limit, cancel, export, unsupported format). The jobs are tested in CI on Windows with the ffmpeg.exe that ships.
-The native window still needs a check on Windows.
+The native window works on Windows.
+
+## Done (v0.1.1)
+- Zoomed timeline: right-drag to move, overview bar with a draggable box, zoom level, thumbnails that follow.
 
 ## Done
 - README for a public audience, with images made from an original demo scene (D-009).
@@ -20,7 +23,9 @@ The native window still needs a check on Windows.
 - Preview of the real file in a loop; Export reuses it when nothing changed. Several clips per video, "Show" in Explorer.
 
 ## Next steps
-First item of the next phase (planned, not started):
+Next: selecting an area of the video as a zoom. The Area card already crops to it at its own size; what it should add is to be decided.
+
+Later:
 - **Several selections in one clip.** Mark more than one time range (for example 2.5 to 5 s and 8 to 9.5 s) and export one GIF or
   MP4 with the blocks back to back, no gap or transition between them. Today `S.in / S.out` and `job.in / job.out` hold a single
   range. It affects the timeline (add, select and remove ranges), looped playback (jump between blocks), total length, estimate,

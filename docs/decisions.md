@@ -45,3 +45,8 @@ locked dependencies when the zip is made. Rejected: a committed notices file (go
 
 **D-011 · 2026-12-25 · Release notes written by hand**
 The workflow publishes `packaging/RELEASE_NOTES.md`. Rejected: GitHub's generated notes, which only list pull request titles.
+
+**D-012 · 2026-12-26 · A zoomed timeline shows an overview bar and moves with the right button**
+Left-drag already seeks, so the right button moves the view, as in many editors. The bar under the timeline appears only while zoomed
+and keeps its space, so nothing jumps. Old thumbnails are moved with a CSS transform until the new ones are ready. Rejected: a native
+scrollbar (says nothing about the clip or the playhead).

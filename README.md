@@ -19,7 +19,7 @@
 ## All features
 
 - **Time:**
-  - A timeline with thumbnails, two draggable ends and wheel zoom.
+  - A timeline with thumbnails, two draggable ends and wheel zoom. While zoomed, drag with the right button to move along it; a bar shows which part of the video you are looking at.
   - Set the start and end while the video plays (`I` and `O`), or type them.
   - The selection plays in a loop while you adjust it.
 - **Area:** full image, free rectangle, 16:9, 1:1 or 9:16, all of them movable and resizable on the video.

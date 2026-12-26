@@ -19,6 +19,15 @@ test('the selection stays inside the video and never collapses', () => {
   assert.deepEqual(P.clampRange(0, 5, 0.04), [0, 0.04]);
 });
 
+test('timeline view: stays inside the video and keeps its length when it moves', () => {
+  assert.deepEqual(P.clampView(2, 6, 60), { a: 2, b: 6 });
+  assert.deepEqual(P.clampView(-3, 1, 60), { a: 0, b: 4 });
+  assert.deepEqual(P.clampView(58, 62, 60), { a: 56, b: 60 });
+  assert.deepEqual(P.clampView(-10, 90, 60), { a: 0, b: 60 });
+  assert.deepEqual(P.clampView(5, 5, 60), { a: 5, b: 5 + P.MIN_VIEW });
+  assert.deepEqual(P.clampView(0, 9, 0.2), { a: 0, b: 0.2 });
+});
+
 const OBS = `Input #0, matroska,webm, from 'a 1920x1080 fps.mkv':
   Duration: 00:03:12.50, start: 0.000000, bitrate: 12000 kb/s
   Stream #0:0: Video: h264 (High), yuv420p(tv, bt709, progressive), 2560x1440 [SAR 1:1 DAR 16:9], 60 fps, 60 tbr, 1k tbn (default)

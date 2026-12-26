@@ -13,7 +13,7 @@ doesn't open, install it from: https://developer.microsoft.com/microsoft-edge/we
 How to use
 1. Drop a video on the window (OBS, Unity Recorder, Kdenlive...). The original is never changed.
 2. Time: drag the two ends of the blue selection, type the times, or press I / O while it plays.
-   The wheel zooms the timeline; "Zoom to clip" helps with long videos.
+   The wheel zooms the timeline and dragging with the right button moves it; "Zoom to clip" helps with long videos.
 3. Area: Full, Free (draw a rectangle on the video), 16:9, 1:1 or 9:16 (vertical).
 4. Format: GIF, or MP4 for a short with sound. Choose a maximum size if you need one.
 5. Preview shows the real file in a loop. Export saves it.

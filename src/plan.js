@@ -3,6 +3,7 @@
 
 export const MB = 1_000_000; // decimal, so a file under "10 MB" also fits where MB means MiB
 export const MIN_CLIP = 0.1; // seconds
+export const MIN_VIEW = 0.5; // shortest part the timeline can show, seconds
 export const GIF_FPS = [50, 100 / 3, 25, 20, 50 / 3, 15, 12.5, 10]; // GIF delays are hundredths of a second
 export const MIN_GIF_WIDTH = 240;
 export const ASPECTS = { full: null, free: null, '16:9': 16 / 9, '1:1': 1, '9:16': 9 / 16 };
@@ -36,6 +37,13 @@ export function clampRange(a, b, duration, moved = 'out') {
   if (moved === 'in') { b = clamp(b, min, duration); a = clamp(a, 0, b - min); }
   else { a = clamp(a, 0, duration - min); b = clamp(b, a + min, duration); }
   return [a, b];
+}
+
+/** Keep the part of the video that the timeline shows inside the video, without changing its length when it only moves. */
+export function clampView(a, b, duration) {
+  const len = clamp(b - a, Math.min(MIN_VIEW, duration), duration);
+  a = clamp(a, 0, duration - len);
+  return { a, b: a + len };
 }
 
 // ---- probe ----
