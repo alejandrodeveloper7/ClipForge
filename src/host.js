@@ -2,6 +2,7 @@
 const T = window.__TAURI__;
 export const IS_TAURI = !!(T && T.core);
 export const VIDEO_EXTS = ['mp4', 'mkv', 'mov', 'webm', 'avi', 'm4v', 'flv', 'ts', 'wmv', 'mpg', 'mpeg', 'gif'];
+export const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'webp'];
 
 const listeners = new Map(); // job id -> progress callback (seconds done)
 let serial = 0;
@@ -48,6 +49,10 @@ export async function mediaUrl(path) {
 export async function pickVideo() {
   if (!IS_TAURI) return window.prompt('Video path');
   return T.dialog.open({ multiple: false, filters: [{ name: 'Videos', extensions: VIDEO_EXTS }, { name: 'All files', extensions: ['*'] }] });
+}
+export async function pickImage() {
+  if (!IS_TAURI) return window.prompt('Image path');
+  return T.dialog.open({ multiple: false, filters: [{ name: 'Images', extensions: IMAGE_EXTS }] });
 }
 export async function pickSave(defaultPath, ext) {
   if (!IS_TAURI) return defaultPath;

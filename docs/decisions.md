@@ -50,3 +50,19 @@ The workflow publishes `packaging/RELEASE_NOTES.md`. Rejected: GitHub's generate
 Left-drag already seeks, so the right button moves the view, as in many editors. The bar under the timeline appears only while zoomed
 and keeps its space, so nothing jumps. Old thumbnails are moved with a CSS transform until the new ones are ready. Rejected: a native
 scrollbar (says nothing about the clip or the playhead).
+
+**D-013 · 2026-12-26 · Parts are separate inputs of one ffmpeg run, joined with `concat`**
+`job.parts` is a list of [start, end] in video order, without overlaps, and one part is just a list of one. Each part is an input with its
+own `-ss` and `-t`, so the time between them is never decoded and cuts are exact. Memory stays flat (132 MB for 20 s of 1080p60).
+Rejected: `select` (decodes the gaps), the concat demuxer (cuts on keyframes), cutting files first (one more encode).
+Parts cannot be reordered: that belongs to a video editor.
+
+**D-014 · 2026-12-26 · "Share on" fills the normal controls**
+A place sets area, width and maximum size, and any change by hand that breaks it goes back to "Anywhere". Limits live in `NETWORKS`,
+taken from the sources of December 2026: Discord help (20 MB free), X developer docs (GIF 15 MB, 350 frames) and 140 s without
+Premium, Bluesky (10 min, 300 MB), Steamworks (5 MB per image, 15 MB per page), itch.io guides (3 MB). When sources disagree, the lower
+one is used. Being too long only warns. Vertical places are enlarged to 1080 × 1920, the only case where the image grows.
+
+**D-015 · 2026-12-26 · The logo is placed by one function for the screen and for ffmpeg**
+`logoRect` gives the rectangle in output pixels; the UI shows it in percent of the area. Size is relative to the average side, so it
+looks alike in horizontal and vertical clips.

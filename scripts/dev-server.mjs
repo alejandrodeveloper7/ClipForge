@@ -9,7 +9,7 @@ import { createHost } from './node-host.mjs';
 
 const root = fileURLToPath(new URL('../src', import.meta.url));
 const port = +(process.env.PORT || 5178);
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webm': 'video/webm', '.mp4': 'video/mp4', '.gif': 'image/gif' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webm': 'video/webm', '.mp4': 'video/mp4', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 const host = await createHost();
 
 async function sendFile(req, res, path) {

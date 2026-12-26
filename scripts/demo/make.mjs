@@ -74,9 +74,13 @@ try {
   const exported = (n) => page.waitForFunction((k) => __clipforge.S.exports.length === k && !__clipforge.S.busy, n, { timeout: 60000 });
   await page.click('[data-f=mp4]'); await range(2, 6); await page.click('#btnExport'); await exported(1);
   await page.click('[data-f=gif]'); await range(...CLIP); await page.click('[data-a="9:16"]');
+  await page.evaluate(() => { document.getElementById('video').currentTime = 15; });
+  await page.waitForTimeout(300); await page.click('#btnAdd'); await range(14.4, 16.6);
   await page.evaluate(() => { document.getElementById('viewSeg').hidden = true; });
   await page.waitForFunction(() => /about/.test(document.getElementById('estimate').textContent), null, { timeout: 60000 });
   await page.evaluate(() => { document.getElementById('video').currentTime = 9.55; });
+  const line = await page.locator('#timeline').boundingBox();
+  await page.mouse.click(line.x + (line.width * 9.55) / SECONDS, line.y + 30);
   await page.waitForTimeout(4500); // thumbnails, and the "Saved" message leaves
   await page.screenshot({ path: join(images, 'screenshot.png') });
 } finally { server.kill('SIGTERM'); await browser.close(); rmSync(dir, { recursive: true, force: true }); }
