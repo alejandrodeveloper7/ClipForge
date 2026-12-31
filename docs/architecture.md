@@ -22,7 +22,7 @@ ClipForge.exe (Rust, Tauri 2)             WebView2 window (src/)
 | Planning | `src/plan.js` | Times, probe parsing, crop math, ffmpeg arguments, size search steps | Touch DOM, Tauri or files |
 | Encoding | `src/encoder.js` | Run jobs in order through `io`, clean up temp files, `TooBig` | Touch DOM or Tauri |
 | Platform | `src/host.js` | Tauri commands and dialogs, or the dev server | Hold app state |
-| Common base | `src/common/`, `src/setup.js`, `src/i18n.js` | Settings, languages, color, new versions | Know about videos; be edited for one app |
+| Common base | `src/common/`, `src/setup.js`, `src/i18n.js` | Settings, languages, colors, new versions | Know about videos; be edited for one app |
 | App / UI | `src/app.js` | State `S`, player, timeline, crop, settings, export | Build ffmpeg arguments |
 | Dev only | `scripts/` | Same commands in Node for tests and `npm run dev` | Ship |
 

@@ -80,3 +80,9 @@ replaced because it allows reselling the app. What the app exports has no condit
 The window had no limits (`csp: null`). Now it loads its own files, plus images and videos from the asset protocol, which only serves the
 files that were opened (D-007), and can only contact `api.github.com`. The dev server sends the same policy, so the UI scenarios
 fail when something is blocked. Inline styles stay allowed: the timeline is drawn with them.
+
+**D-019 · 2026-12-31 · The background takes the hue of a color, never its light**
+The person chooses among six backgrounds, besides the original colors. Only their hue is used: every grey keeps its place between dark
+and light and gets a bit more light, so the hue is seen and the text stays readable. The greys are variables of `:root`, listed in
+`GREYS` (`setup.js`). A free color was rejected: a light or strong one would leave text that cannot be read.
+The area behind the video (`--view-bg`) and the shade outside the crop never change: a tinted surround misleads when judging the colors of a clip.

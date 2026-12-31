@@ -52,7 +52,8 @@ const scenarios = {
   },
   async 'settings: language, color, new version'({ p, open, range, estimate, shot }) {
     await p.waitForSelector('#btnUpdate:not([hidden])'); await shot('empty'); await open(); await range(1, 2);
-    await p.click('#btnSettings'); await p.click('.base-color[title=teal]'); await shot('settings'); await p.selectOption('.base select', 'es'); await p.keyboard.press('Escape');
+    await p.click('#btnSettings'); await p.click('.base-color[title=teal]'); const plain = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await p.click('[data-kind=back] [title=plum]'); assert.notEqual(await p.evaluate(() => getComputedStyle(document.body).backgroundColor), plain, 'the background follows its color'); await shot('settings'); await p.selectOption('.base select', 'es'); await p.keyboard.press('Escape');
     assert.equal(await p.textContent('#btnOpen'), 'Abrir vídeo'); await estimate('^unos '); assert.equal(await p.textContent('#width option:first-child'), 'Original (640)');
     await p.selectOption('#net', 'steam'); assert.equal(await p.textContent('#netNote'), 'Hasta 5 MB, todas las imágenes de la página juntas: 15 MB.');
     await p.evaluate(() => { document.getElementById('logoRows').hidden = false; }); await shot('spanish');

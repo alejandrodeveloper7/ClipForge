@@ -47,7 +47,7 @@ To update, close ClipForge and put the new `ClipForge.exe` and `ffmpeg.exe` in t
   | `Ctrl+O`, `Ctrl+P`, `Ctrl+E` | Open, preview, export |
   | `Ctrl+A` | Select the whole video |
 
-- **Interface:** English and Spanish, dark theme, and a color for the app of your choice.
+- **Interface:** English and Spanish, dark theme, and the background and accent colors of your choice.
 - **New versions:** a notice inside the app when there is one. It can be turned off.
 - **Private:** your videos stay on your PC. The only connection asks GitHub, once a day at most, whether there is a new version.
 
