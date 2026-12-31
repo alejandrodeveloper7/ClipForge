@@ -33,6 +33,10 @@ export async function ffmpeg(args, { signal, duration, onProgress, anyExit = fal
   } finally { signal?.removeEventListener('abort', stop); listeners.delete(id); }
 }
 
+/** Version of the running app, or '' in the dev server. */
+export const appVersion = async () => (IS_TAURI ? T.app.getVersion().catch(() => '') : '');
+/** Open a page in the browser. main.rs only accepts pages of this repository. */
+export const openUrl = async (url) => { if (IS_TAURI) await call('open_url', { url }); else window.open(url, '_blank', 'noopener'); };
 export const tempDir = () => call('temp_dir');
 export const fileSize = (path) => call('file_size', { path });
 export const copyFile = (from, to) => call('copy_file', { from, to });
@@ -46,13 +50,14 @@ export async function mediaUrl(path) {
   return T.core.convertFileSrc(path);
 }
 
-export async function pickVideo() {
+/** `names` = {videos, images, allFiles}: the kinds of files, in the language of the person. */
+export async function pickVideo(names) {
   if (!IS_TAURI) return window.prompt('Video path');
-  return T.dialog.open({ multiple: false, filters: [{ name: 'Videos', extensions: VIDEO_EXTS }, { name: 'All files', extensions: ['*'] }] });
+  return T.dialog.open({ multiple: false, filters: [{ name: names.videos, extensions: VIDEO_EXTS }, { name: names.allFiles, extensions: ['*'] }] });
 }
-export async function pickImage() {
+export async function pickImage(names) {
   if (!IS_TAURI) return window.prompt('Image path');
-  return T.dialog.open({ multiple: false, filters: [{ name: 'Images', extensions: IMAGE_EXTS }] });
+  return T.dialog.open({ multiple: false, filters: [{ name: names.images, extensions: IMAGE_EXTS }] });
 }
 export async function pickSave(defaultPath, ext) {
   if (!IS_TAURI) return defaultPath;

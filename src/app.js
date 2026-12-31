@@ -2,6 +2,8 @@
 import * as P from './plan.js';
 import { estimateGif, render, TooBig } from './encoder.js';
 import * as host from './host.js';
+import { base, onBaseChange, say } from './setup.js';
+import { wireBase } from './common/dialog.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -84,32 +86,32 @@ const jobKey = () => JSON.stringify([job(), effective(), maxBytes()]);
 let openSerial = 0;
 async function openVideo(path) {
   if (!path) return;
-  if (S.busy) return toast('Wait for the export to finish, or cancel it.', true);
+  if (S.busy) return toast(say('waitExport'), true);
   const mine = ++openSerial;
-  loading('Opening…');
+  loading(say('opening'));
   let replaced = false; // the <video> no longer shows the previous file
   try {
     if (!S.tmp) S.tmp = await host.tempDir();
     const info = P.parseProbe(await host.ffmpeg(P.probeArgs(path), { anyExit: true }));
-    if (!info) throw new Error('There is no video in that file.');
+    if (!info) throw new Error(say('noVideo'));
     const url = await host.mediaUrl(path);
     replaced = true;
     if (!(await playable(url))) {
       if (mine !== openSerial) return;
-      loading('Preparing a preview of this format…');
+      loading(say('preparing'));
       const copy = tempPath(`proxy-${mine}.webm`);
       await host.ffmpeg(P.proxyArgs(path, info.h, copy), {
-        duration: info.duration, onProgress: (f) => { if (mine === openSerial) loading(`Preparing a preview of this format… ${Math.round(f * 100)} %`); },
+        duration: info.duration, onProgress: (f) => { if (mine === openSerial) loading(`${say('preparing')} ${Math.round(f * 100)} %`); },
       });
       if (mine !== openSerial) return;
-      if (!(await playable(await host.mediaUrl(copy)))) throw new Error('The preview could not be made.');
+      if (!(await playable(await host.mediaUrl(copy)))) throw new Error(say('noPreview'));
     }
     if (mine !== openSerial) return;
     if (!(info.duration > 0)) info.duration = video.duration;
-    if (!Number.isFinite(info.duration) || info.duration <= 0) throw new Error('The length of the video is unknown.');
+    if (!Number.isFinite(info.duration) || info.duration <= 0) throw new Error(say('noLength'));
     setSource({ path, ...info });
   } catch (e) {
-    if (mine === openSerial) { toast('Could not open the video. ' + message(e), true); if (S.src && replaced) closeSource(); }
+    if (mine === openSerial) { toast(say('openFailed', message(e)), true); if (S.src && replaced) closeSource(); }
   } finally { if (mine === openSerial) loading(''); }
 }
 function loading(text) { $('loadingNote').hidden = !text; $('loadingText').textContent = text; }
@@ -150,9 +152,9 @@ function setParts(parts, current) { S.parts = parts; S.cur = current; renderRang
 function pickPart(i) { if (i >= 0 && i !== S.cur) { S.cur = i; renderRange(); } }
 function addPart() {
   const t = video.currentTime;
-  if (S.parts.length >= P.MAX_PARTS) return toast(`A clip can have up to ${P.MAX_PARTS} parts.`, true);
+  if (S.parts.length >= P.MAX_PARTS) return toast(say('maxParts', P.MAX_PARTS), true);
   const r = P.addPart(S.parts, t, S.src.duration);
-  if (!r) return toast('The whole video is selected. Shorten the selection first, then add another part.', true);
+  if (!r) return toast(say('allSelected'), true);
   showView('source');
   setParts(r.parts, r.index);
   if (P.partAt([cur()], t) < 0) seek(cur()[0]);
@@ -180,7 +182,7 @@ function renderRange() {
   shades[n].style.left = from + '%'; shades[n].style.width = 100 - from + '%';
   $('sels').classList.toggle('many', n > 1);
   for (const [id, t] of [['inTime', cur()[0]], ['outTime', cur()[1]]]) if (document.activeElement !== $(id)) { $(id).value = P.formatTime(t); $(id).classList.remove('bad'); }
-  $('clipLen').textContent = `${n > 1 ? `${n} parts · ` : ''}${P.clipLength(S.parts).toFixed(2)} s`;
+  $('clipLen').textContent = `${n > 1 ? `${say('parts', n)} · ` : ''}${P.clipLength(S.parts).toFixed(2)} s`;
   $('viewA').textContent = P.formatTime(S.view.a, 1); $('viewB').textContent = P.formatTime(S.view.b, 1);
   renderOverview(); placeStrip(); renderPlayhead();
 }
@@ -190,7 +192,7 @@ function renderOverview() {
   $('overview').classList.toggle('idle', !zoomed);
   S.parts.forEach(([p, q], i) => { const el = $('ovParts').children[i].style; el.left = pct(p); el.width = pct(q - p); });
   $('ovView').style.left = pct(a); $('ovView').style.width = pct(b - a);
-  $('zoomNote').textContent = zoomed ? `Zoom ${x < 10 ? x.toFixed(1) : Math.round(x)}× · right-drag to move` : '';
+  $('zoomNote').textContent = zoomed ? say('zoomNote', x < 10 ? x.toFixed(1) : Math.round(x)) : '';
 }
 /** Until the thumbnails are drawn again, move and stretch the old ones to where they belong. */
 function placeStrip() {
@@ -204,7 +206,7 @@ function buildParts(n) {
   $('ovParts').replaceChildren(...Array.from({ length: n }, () => make('i', 'ov-sel')));
   $('sels').replaceChildren(...Array.from({ length: n }, (_, i) => {
     const sel = make('div', 'sel'), l = make('i', 'grip l'), r = make('i', 'grip r'), x = make('button', 'part-x');
-    x.title = 'Remove this part (Delete)'; x.textContent = '×';
+    x.title = say('removePart'); x.textContent = '×';
     x.onpointerdown = (e) => { if (e.button === 0) e.stopPropagation(); };
     x.onclick = () => removePart(i);
     drag(l, () => dragEdge(i, 'in')); drag(r, () => dragEdge(i, 'out'));
@@ -422,7 +424,7 @@ drag($('frame'), (e) => { // free: draw a new rectangle; whole image: click play
 function renderLogo() {
   const { on, path, corner, size, opacity } = S.logo;
   $('logoOn').checked = on; $('logoRows').hidden = !on;
-  $('logoName').textContent = path ? path.split(/[\\/]/).pop() : 'No image'; $('logoName').title = path;
+  $('logoName').textContent = path ? path.split(/[\\/]/).pop() : say('noImage'); $('logoName').title = path;
   $('logoCorner').value = corner; $('logoSize').value = size; $('logoOpacity').value = String(opacity);
   renderMark();
 }
@@ -444,12 +446,12 @@ async function loadLogo(path, quiet = false) {
     S.logoImg = { path, w: img.naturalWidth, h: img.naturalHeight, url: img.src };
     S.logo.path = path; if (!quiet) S.logo.on = true;
   } catch {
-    if (quiet) { S.logo.on = false; S.logo.path = ''; } else toast('That image could not be opened. Use a PNG, JPG or WebP file.', true);
+    if (quiet) { S.logo.on = false; S.logo.path = ''; } else toast(say('badImage'), true);
   }
   renderLogo(); changed();
 }
 async function browseLogo() {
-  try { const p = await host.pickImage(); if (p) await loadLogo(p); } catch (e) { toast(message(e), true); }
+  try { const p = await host.pickImage(kinds()); if (p) await loadLogo(p); } catch (e) { toast(message(e), true); }
   renderLogo();
 }
 $('logoOn').onchange = (e) => {
@@ -483,7 +485,7 @@ function applyMax() {
   S.max = [...$('max').options].some((o) => o.value === String(max)) ? String(max) : 'custom';
   if (S.max === 'custom') S.maxMB = max;
 }
-$('net').append(...Object.entries(P.NETWORKS).map(([id, n]) => new Option(n.name, id)));
+const fillNetworks = () => $('net').replaceChildren(new Option(say('anywhere'), ''), ...Object.entries(P.NETWORKS).map(([id, n]) => new Option(say(n.name), id)));
 $('net').onchange = (e) => { useNetwork(e.target.value); renderSettings(); changed(); };
 /** A value set by hand: the settings are no longer the ones of the place. */
 const leaveNetwork = () => { S.net = ''; fitNetwork(); };
@@ -499,7 +501,7 @@ function renderWidths() {
   const list = (S.format === 'gif' ? [960, 800, 640, 480, 320] : [1920, 1280, 960, 720]).filter((w) => w < W);
   const want = S[S.format].width, larger = S.format === 'mp4' && S.mp4.enlarge && want > W;
   if (want && want < W && !list.includes(want)) { list.push(want); list.sort((a, b) => b - a); }
-  fillSelect($('width'), [...(larger ? [[want, `${want} px (enlarged)`]] : []), [0, o ? `Original (${o.w})` : 'Original'], ...list.map((w) => [w, `${w} px`])], larger || want < W ? want : 0);
+  fillSelect($('width'), [...(larger ? [[want, say('enlarged', want)]] : []), [0, o ? `${say('original')} (${o.w})` : say('original')], ...list.map((w) => [w, `${w} px`])], larger || want < W ? want : 0);
 }
 function renderSettings() {
   for (const b of $('formatSeg').children) b.classList.toggle('on', b.dataset.f === S.format);
@@ -509,11 +511,11 @@ function renderSettings() {
   if (S.format === 'gif') {
     const list = P.GIF_FPS.filter((f) => f <= max), use = list.length ? list : [P.GIF_FPS.at(-1)];
     fillSelect($('fps'), use.map((f) => [f, `${round(f)} fps`]), use.find((f) => f <= S.gif.fps + 0.01) ?? use.at(-1));
-  } else fillSelect($('fps'), [[0, S.src ? `Original (${round(S.src.fps)})` : 'Original'], ...[60, 30, 24].filter((f) => f < max - 1).map((f) => [f, `${f} fps`])], S.mp4.fps);
+  } else fillSelect($('fps'), [[0, S.src ? `${say('original')} (${round(S.src.fps)})` : say('original')], ...[60, 30, 24].filter((f) => f < max - 1).map((f) => [f, `${f} fps`])], S.mp4.fps);
   $('colors').value = String(S.gif.colors); $('dither').value = S.gif.dither;
   $('audio').checked = S.mp4.audio && (!S.src || S.src.audio); $('audio').disabled = !!S.src && !S.src.audio;
   $('max').value = S.max; $('customMax').hidden = S.max !== 'custom'; $('maxMB').value = S.maxMB;
-  $('net').value = S.net; $('netNote').textContent = P.networkLimits(S.net, S.format); $('netNote').hidden = !S.net;
+  $('net').value = S.net; $('netNote').textContent = P.networkLimits(S.net, S.format, say); $('netNote').hidden = !S.net;
 }
 $('formatSeg').onclick = (e) => { if (!e.target.dataset.f) return;
   S.format = e.target.dataset.f;
@@ -559,17 +561,17 @@ function renderSummary() {
     const r = S.result;
     $('outInfo').textContent = `${r.w} × ${r.h} · ${+r.fps.toFixed(1)} fps`;
     text = P.formatSize(r.size);
-    if (r.w < o.w * 0.6 || (S.format === 'gif' && r.fps < Math.min(12, s.fps))) hint = `Reduced a lot to fit in ${P.formatSize(max)}. A shorter clip or a smaller area will look better.`;
+    if (r.w < o.w * 0.6 || (S.format === 'gif' && r.fps < Math.min(12, s.fps))) hint = say('reduced', P.formatSize(max));
   } else {
     $('outInfo').textContent = `${o.w} × ${o.h} · ${+(s.fps || S.src.fps).toFixed(1)} fps`;
     if (S.format === 'gif') {
       const known = estimateKey === jobKey();
-      text = known ? (max && estimate > max ? `up to ${P.formatSize(max)}` : `about ${P.formatSize(estimate)}`) : 'estimating…';
-      if (known && max && estimate > max * 6) hint = `At this quality it would be about ${P.formatSize(estimate)}. Shorten the clip or use MP4 for a good result.`;
-      else if (dur > LOOSE_GIF && !(known && estimate < 10 * P.MB)) hint = `A ${Math.round(dur)} s GIF gets very big. Select a shorter part, or use MP4.`;
-    } else if (max && max < dur * 2.5 * P.MB) text = `up to ${P.formatSize(max)}`; // 20 Mbit/s: a larger limit says nothing
+      text = known ? (max && estimate > max ? say('upTo', P.formatSize(max)) : say('about', P.formatSize(estimate))) : say('estimating');
+      if (known && max && estimate > max * 6) hint = say('wouldBe', P.formatSize(estimate));
+      else if (dur > LOOSE_GIF && !(known && estimate < 10 * P.MB)) hint = say('longGif', Math.round(dur));
+    } else if (max && max < dur * 2.5 * P.MB) text = say('upTo', P.formatSize(max)); // 20 Mbit/s: a larger limit says nothing
   }
-  hint = P.networkTooLong(S.net, S.format, dur, s.fps || S.src.fps) || hint;
+  hint = P.networkTooLong(S.net, S.format, dur, s.fps || S.src.fps, say) || hint;
   est.textContent = text; note.textContent = hint; note.hidden = !hint;
 }
 
@@ -594,7 +596,7 @@ function setBusy(ctl) {
   S.busy = ctl;
   $('progress').hidden = $('btnCancel').hidden = !ctl;
   $('btnPreview').hidden = $('btnExport').hidden = !!ctl;
-  $('bar').style.width = '0'; $('progressText').textContent = ctl ? 'Encoding' : '';
+  $('bar').style.width = '0'; $('progressText').textContent = ctl ? say('encoding') : '';
   for (const el of document.querySelectorAll('.panel .scroll, .editor, .crop')) el.inert = !!ctl;
 }
 $('btnCancel').onclick = () => S.busy?.abort();
@@ -610,15 +612,15 @@ async function makeResult() {
   try {
     const r = await render(makeIO(ctl.signal), job(), effective(), maxBytes(), out, {
       onProgress: (f) => { $('bar').style.width = `${Math.round(f * 100)}%`; },
-      onNote: (t) => { $('progressText').textContent = t; },
+      onNote: (...note) => { $('progressText').textContent = say(...note); },
     });
     S.result = { key, ...r, url: await host.mediaUrl(r.path) };
     return S.result;
   } catch (e) {
     host.removeTemp(out).catch(() => {});
-    if (e instanceof host.Cancelled || ctl.signal.aborted) toast('Cancelled.');
-    else if (e instanceof TooBig) toast(`It does not fit in ${P.formatSize(maxBytes())} even at the lowest quality. Shorten it to about ${Math.max(0.1, e.seconds).toFixed(1)} s, or raise the limit.`, true);
-    else toast('Encoding failed. ' + message(e), true);
+    if (e instanceof host.Cancelled || ctl.signal.aborted) toast(say('cancelled'));
+    else if (e instanceof TooBig) toast(say('tooBig', P.formatSize(maxBytes()), Math.max(0.1, e.seconds).toFixed(1)), true);
+    else toast(say('encodeFailed', message(e)), true);
     return null;
   } finally { setBusy(null); renderSummary(); if (!S.result) estimateSoon(); }
 }
@@ -627,7 +629,7 @@ function mountResult() {
   const box = $('result'), r = S.result;
   if (!box.firstChild) {
     const el = document.createElement(r.path.endsWith('.gif') ? 'img' : 'video');
-    if (el.tagName === 'VIDEO') { el.loop = true; el.controls = true; el.onerror = () => toast('This preview cannot be played here, but the file is fine.', true); }
+    if (el.tagName === 'VIDEO') { el.loop = true; el.controls = true; el.onerror = () => toast(say('notHere'), true); }
     el.src = r.url;
     box.append(el);
   }
@@ -647,14 +649,14 @@ async function exportClip() {
   let to;
   try { to = await host.pickSave(P.dirName(path) + sep + P.exportName(path, S.parts[0][0], ext), ext); } catch (e) { return toast(message(e), true); }
   if (!to) return;
-  if (samePath(to, path)) return toast('Choose another name: that is the original video.', true);
+  if (samePath(to, path)) return toast(say('isOriginal'), true);
   const r = await makeResult();
   if (!r) return;
-  try { await host.copyFile(r.path, to); } catch (e) { return toast('Could not save. ' + message(e), true); }
+  try { await host.copyFile(r.path, to); } catch (e) { return toast(say('saveFailed', message(e)), true); }
   S.exports = [{ path: to, size: r.size }, ...S.exports.filter((x) => !samePath(x.path, to))].slice(0, 12);
   renderExports();
   mountResult();
-  toast(`Saved · ${P.formatSize(r.size)}`);
+  toast(say('saved', P.formatSize(r.size)));
 }
 function renderExports() {
   $('exportsCard').hidden = !S.exports.length;
@@ -662,7 +664,7 @@ function renderExports() {
     const row = document.createElement('div'), txt = document.createElement('div'), nm = document.createElement('div'), sz = document.createElement('div'), b = document.createElement('button');
     row.className = 'export'; txt.className = 'txt'; nm.className = 'nm'; sz.className = 'sz';
     nm.textContent = x.path.split(/[\\/]/).pop(); nm.title = x.path; sz.textContent = P.formatSize(x.size);
-    b.textContent = 'Show'; b.title = 'Show in its folder';
+    b.textContent = say('show'); b.title = say('showTip');
     b.onclick = () => host.reveal(x.path).catch((e) => toast(message(e), true));
     txt.append(nm, sz); row.append(txt, b);
     return row;
@@ -681,7 +683,8 @@ function renderAll() {
   if (on) { layoutFrame(); renderCrop(); renderRange(); }
   renderSettings(); renderLogo(); renderSummary();
 }
-const browse = async () => { try { openVideo(await host.pickVideo()); } catch (e) { toast(message(e), true); } };
+const kinds = () => ({ videos: say('videos'), images: say('images'), allFiles: say('allFiles') });
+const browse = async () => { try { openVideo(await host.pickVideo(kinds())); } catch (e) { toast(message(e), true); } };
 $('btnOpen').onclick = browse;
 $('dropCard').onclick = (e) => { e.preventDefault(); browse(); };
 host.onDrop((show) => $('dropOverlay').classList.toggle('show', show), (path) => (host.IMAGE_EXTS.includes(path.split('.').pop().toLowerCase()) ? loadLogo(path) : openVideo(path)));
@@ -704,7 +707,15 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('contextmenu', (e) => { if (host.IS_TAURI && e.target.tagName !== 'INPUT') e.preventDefault(); });
 
-loadPrefs(); renderAll();
+/** Every text on screen, at start and after changing the language. */
+function renderTexts() {
+  base.localize(); fillNetworks(); renderAll(); renderExports();
+  for (const x of document.querySelectorAll('.part-x')) x.title = say('removePart');
+}
+const refreshBase = wireBase(base, { settings: $('btnSettings'), update: $('btnUpdate'), failed: (msg) => toast(msg, true) });
+onBaseChange((name) => { if (name === 'lang') renderTexts(); refreshBase(); });
+
+loadPrefs(); renderTexts();
 if (S.logo.path) loadLogo(S.logo.path, true);
 if (!host.IS_TAURI) {
   window.__clipforge = { S, openVideo, loadLogo };

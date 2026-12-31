@@ -26,7 +26,8 @@ GIFs and short clips: pick time, area, format and maximum size. Phase 2 will rec
 
 ## Checks and releases
 - Run `npm test` (Node 22, no install, needs ffmpeg) before every commit. CI runs it on Windows with the ffmpeg.exe that ships.
-- UI changes: check them with `npm run dev` (real ffmpeg behind a normal browser, D-006).
+- UI changes: `NODE_PATH=$(npm root -g) node tests/ui/run.mjs [screenshot folder]` (needs Playwright installed globally and ffmpeg;
+  `ONLY=<part of a name>` runs one scenario). A new flow adds a scenario. To try things by hand: `npm run dev` (real ffmpeg behind a normal browser, D-006).
 - Rust changes: `cargo check --target x86_64-pc-windows-gnu` in `src-tauri` (needs `gcc-mingw-w64-x86-64`).
 - Release: write what is new in `packaging/RELEASE_NOTES.md` (it becomes the release text), bump the version (see below) and merge to `main`. GitHub Actions builds on Windows and, when no
   release `vX.Y.Z` exists yet, creates the tag and publishes `ClipForge-X.Y.Z-portable-win64.zip` (D-008).
@@ -41,6 +42,11 @@ GIFs and short clips: pick time, area, format and maximum size. Phase 2 will rec
   small and generic, and mirror each one in `scripts/node-host.mjs`.
 - Never write next to the user's video except the file they export. Temporary files go through `io.temp` / `tempPath`.
 - No new runtime dependency without a decision entry. The JS side has zero dependencies on purpose.
-- UI text in English. Dark theme only; colors come from the CSS variables in `src/styles.css`.
+- Every text of the interface lives in `src/i18n.js`, in English and Spanish at the same time. In `app.js` it is `say()`, because `t` is a time.
+  `plan.js` receives that function and `encoder.js` gives keys: they never write a text.
+- `src/common/` is the common base shared by several apps. Never edit it for ClipForge only: read its `README.md` first.
+- The only address the app contacts is `api.github.com` (`csp` in `tauri.conf.json`). `open_url` opens only pages of this repository.
+- The license is MIT with the Commons Clause: write "source available", never "open source".
+- Dark theme only; colors come from the CSS variables in `src/styles.css`.
 - Bump the version in `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, the root package in `src-tauri/Cargo.lock`
   and the `assemblyIdentity` in `src-tauri/windows-app-manifest.xml` (as X.Y.Z.0) together. CI fails if they differ.

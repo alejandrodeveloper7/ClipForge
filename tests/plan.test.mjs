@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../src/plan.js';
+import { textIn } from '../src/common/core.js';
+import { TEXTS } from '../src/i18n.js';
 
+const say = (...a) => textIn([TEXTS], 'en', ...a);
 test('times: format, parse and round trip', () => {
   assert.equal(P.formatTime(83.456), '1:23.46');
   assert.equal(P.formatTime(59.999), '1:00.00');
@@ -70,11 +73,11 @@ test('places to share: size, limit and warnings', () => {
   assert.deepEqual(P.networkSettings('x', 'gif', full, 0), { max: 15, enlarge: false, width: 1280 });
   assert.equal(P.networkSettings('itch', 'gif', full, 480).width, 560);
   assert.equal(P.networkSettings('bluesky', 'gif', full), null);
-  assert.equal(P.networkLimits('x', 'mp4'), 'Up to 512 MB and 2:20, without Premium.');
-  assert.match(P.networkTooLong('x', 'mp4', 185, 60), /2:20.*3:05/);
-  assert.match(P.networkTooLong('x', 'gif', 20, 20), /350 frames: 17\.5 s/);
-  assert.equal(P.networkTooLong('x', 'mp4', 100, 60) + P.networkTooLong('', 'gif', 1e4, 50), '');
-  for (const [id, n] of Object.entries(P.NETWORKS)) for (const f of ['gif', 'mp4']) if (n[f]) assert.match(P.networkLimits(id, f), /^Up to \S/, id);
+  assert.equal(P.networkLimits('x', 'mp4', say), 'Up to 512 MB and 2:20, without Premium.');
+  assert.match(P.networkTooLong('x', 'mp4', 185, 60, say), /2:20.*3:05/);
+  assert.match(P.networkTooLong('x', 'gif', 20, 20, say), /350 frames: 17\.5 s/);
+  assert.equal(P.networkTooLong('x', 'mp4', 100, 60, say) + P.networkTooLong('', 'gif', 1e4, 50, say), '');
+  for (const [id, n] of Object.entries(P.NETWORKS)) for (const f of ['gif', 'mp4']) if (n[f]) assert.match(P.networkLimits(id, f, say), /^Up to (?!.*net\.)\S/, id);
 });
 
 test('timeline view: stays inside the video and keeps its length when it moves', () => {

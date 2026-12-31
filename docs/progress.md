@@ -1,11 +1,18 @@
 # Progress
 
-_Last updated: 2026-12-26 · Version: 0.2.0 (from a video to a GIF or clip)_
+_Last updated: 2026-12-31 · Version: 0.3.0 (from a video to a GIF or clip)_
 
 ## State
 v0.1.0 is released. The UI was checked in headless Chromium through the dev server with a real ffmpeg (open, time, area,
 preview, size limit, cancel, export, unsupported format). The jobs are tested in CI on Windows with the ffmpeg.exe that ships.
 The native window works on Windows.
+
+## Done (v0.3.0)
+- Common base (`src/common/`): settings, English and Spanish, app color, notice of new versions, link for bugs and ideas (D-016).
+- MIT with the Commons Clause (D-017), forms for issues.
+- The window can only load its own files and the videos that were opened, and ask GitHub for versions (D-018).
+- UI scenarios with a real ffmpeg in headless Chromium.
+- To check by hand on Windows: opening a video, its thumbnails and the logo under the new content policy, and opening the download page.
 
 ## Done (v0.2.0)
 - Several parts in one clip: timeline, looped playback, estimate, size limit and sound (D-013).
@@ -16,7 +23,7 @@ The native window works on Windows.
 
 ## Done
 - README for a public audience, with images made from an original demo scene (D-009).
-- MIT license. The release zip also carries `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` (D-010).
+- License of the app. The release zip also carries `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` (D-010).
 
 ## Done (v0.1.0)
 - Open by button or drop. Formats the webview cannot play get a light preview copy; exports always use the original.

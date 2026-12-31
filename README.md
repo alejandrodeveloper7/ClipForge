@@ -8,6 +8,8 @@
 
 **Download:** get the latest `ClipForge-<version>-portable-win64.zip` from [Releases](../../releases), unzip the folder and run `ClipForge.exe`. There is nothing to install.
 
+To update, close ClipForge and put the new `ClipForge.exe` and `ffmpeg.exe` in the place of the old ones. Your settings are in the `ClipForge_data` folder next to them, so leave that folder where it is.
+
 ## Highlights
 
 - **Opens almost anything.** MP4, MKV, MOV, WebM, AVI and more, straight from OBS, Unity Recorder, a video editor or a phone.
@@ -45,9 +47,13 @@
   | `Ctrl+O`, `Ctrl+P`, `Ctrl+E` | Open, preview, export |
   | `Ctrl+A` | Select the whole video |
 
-- **Interface:** English, dark theme.
+- **Interface:** English and Spanish, dark theme, and a color for the app of your choice.
+- **New versions:** a notice inside the app when there is one. It can be turned off.
+- **Private:** your videos stay on your PC. The only connection asks GitHub, once a day at most, whether there is a new version.
 
 Requirements: Windows 11 with Microsoft Edge WebView2, which is already included. The .exe is not signed, so SmartScreen may warn the first time. Choose "More info" and then "Run anyway".
+
+Something does not work, or you have an idea? [Open an issue](../../issues/new/choose).
 
 ## How it works
 
@@ -70,8 +76,12 @@ To try the interface in a browser, run `npm run dev` with [Node.js](https://node
 
 `npm test` needs Node.js 22 and FFmpeg, and installs nothing. It checks the crop, time and size calculations, and makes real GIFs and MP4s from a generated video.
 
+`node tests/ui/run.mjs` tries the interface in headless Chromium. It needs [Playwright](https://playwright.dev) installed globally and `NODE_PATH` set to the output of `npm root -g`.
+
 ## License
 
-ClipForge is released under the [MIT License](LICENSE).
+ClipForge is source available under the [MIT License with the Commons Clause](LICENSE). You can use it for free, also at work, read the code and change it. You cannot sell ClipForge, or a product or service whose value comes mostly from it.
+
+What you make with ClipForge is yours: use the clips it exports anywhere, also commercially, with no conditions.
 
 The download also contains FFmpeg, a separate and unmodified program under the GNU GPL v3. Its license is in the zip, and its source is linked from the [build's releases](https://github.com/GyanD/codexffmpeg/releases). The Rust libraries built into the app keep their own licenses, mostly MIT, Apache 2.0 and MPL 2.0.
