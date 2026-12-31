@@ -39,7 +39,7 @@ Same as MapForge D-011: bump the version and merge; CI creates the tag and the r
 made again after any UI change and contain no third-party or paid assets. Rejected: captures of real games.
 
 **D-010 · 2026-12-25 · MIT license, with notices generated in CI**
-The app is MIT. FFmpeg stays a separate GPL v3 program in the same zip (D-002), with its license and source link. The exe contains
+The app is MIT (since 0.3.0 with the Commons Clause, D-017). FFmpeg stays a separate GPL v3 program in the same zip (D-002), with its license and source link. The exe contains
 Rust crates that ask to keep their notices (MIT, Apache 2.0, BSD, Unicode, MPL 2.0), so `scripts/notices.mjs` writes them from the
 locked dependencies when the zip is made. Rejected: a committed notices file (goes stale); cargo-about (one more tool in CI).
 
@@ -66,3 +66,17 @@ one is used. Being too long only warns. Vertical places are enlarged to 1080 × 
 **D-015 · 2026-12-26 · The logo is placed by one function for the screen and for ffmpeg**
 `logoRect` gives the rectangle in output pixels; the UI shows it in percent of the area. Size is relative to the average side, so it
 looks alike in horizontal and vertical clips.
+
+**D-016 · 2026-12-31 · Common base as a copied folder**
+Settings, languages, color and the notice of new versions are the same in several apps. `src/common/` is copied unchanged and has
+a version number. A package or a submodule was rejected: the apps have no build step, and one repository should be enough to build.
+The app only tells about new versions: updating by itself would need a signature and replace an exe that is in use.
+
+**D-017 · 2026-12-31 · MIT with the Commons Clause**
+Anyone can use, read and change the app, also at work, but not sell it. It is "source available", not open source. Plain MIT was
+replaced because it allows reselling the app. What the app exports has no conditions. FFmpeg stays a separate GPL v3 program (D-002).
+
+**D-018 · 2026-12-31 · Content policy for the window**
+The window had no limits (`csp: null`). Now it loads its own files, plus images and videos from the asset protocol, which only serves the
+files that were opened (D-007), and can only contact `api.github.com`. The dev server sends the same policy, so the UI scenarios
+fail when something is blocked. Inline styles stay allowed: the timeline is drawn with them.

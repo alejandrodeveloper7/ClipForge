@@ -1,7 +1,7 @@
 // Runs the UI in a normal browser with a real ffmpeg: npm run dev, then http://localhost:5178
 // Listens on this computer only. Optional: ?open=/path/to/video.webm opens a file at start.
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,8 @@ const root = fileURLToPath(new URL('../src', import.meta.url));
 const port = +(process.env.PORT || 5178);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webm': 'video/webm', '.mp4': 'video/mp4', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 const host = await createHost();
+// The same content policy as the app, so that anything it blocks also fails here.
+const csp = JSON.parse(await readFile(new URL('../src-tauri/tauri.conf.json', import.meta.url))).app.security.csp;
 
 async function sendFile(req, res, path) {
   const { size } = await stat(path);
@@ -18,7 +20,7 @@ async function sendFile(req, res, path) {
   const m = /bytes=(\d+)-(\d*)/.exec(req.headers.range || '');
   const a = m ? +m[1] : 0, b = m && m[2] ? +m[2] : size - 1;
   res.writeHead(m ? 206 : 200, {
-    'content-type': type, 'accept-ranges': 'bytes', 'cache-control': 'no-store', 'content-length': b - a + 1,
+    'content-type': type, 'content-security-policy': csp, 'accept-ranges': 'bytes', 'cache-control': 'no-store', 'content-length': b - a + 1,
     ...(m && { 'content-range': `bytes ${a}-${b}/${size}` }),
   });
   createReadStream(path, { start: a, end: b }).pipe(res);

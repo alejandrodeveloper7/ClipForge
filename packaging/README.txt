@@ -2,7 +2,13 @@ ClipForge {{VERSION}} - portable
 ===========================
 
 Unzip the folder and run ClipForge.exe. No install needed. Keep ffmpeg.exe next to it.
-App data is stored in "ClipForge_data" next to the exe (when the folder is writable).
+Your settings are stored in "ClipForge_data" next to the exe (when the folder is writable).
+
+To update without losing your settings: close ClipForge and put the new ClipForge.exe and ffmpeg.exe in the place of
+the old ones. Leave "ClipForge_data" where it is.
+
+Connections: once a day at most, ClipForge asks GitHub whether there is a new version. It sends nothing about you or
+your videos, and you can turn it off in Settings. There are no other connections.
 
 First launch: Windows SmartScreen may say "Windows protected your PC" because the
 exe isn't digitally signed. Click "More info" > "Run anyway".
@@ -25,7 +31,7 @@ N add a part, Delete remove it,
 Ctrl+O open, Ctrl+P preview, Ctrl+E export, Ctrl+A whole video.
 
 License
-ClipForge is under the MIT License (LICENSE.txt). The libraries built into it are listed in THIRD-PARTY-NOTICES.txt.
+Free to use, also at work. Selling ClipForge is not allowed (MIT License with the Commons Clause, LICENSE.txt). The libraries built into it are listed in THIRD-PARTY-NOTICES.txt.
 
 Third-party software
 ffmpeg.exe is FFmpeg (https://ffmpeg.org), an unmodified "essentials" build from https://www.gyan.dev/ffmpeg/builds/,

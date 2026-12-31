@@ -14,18 +14,19 @@ export const LOGO_SIZES = { small: 0.12, medium: 0.2, large: 0.3 };
 
 /**
  * What each place accepts, checked in December 2026 (D-014). `max` in MB, `seconds` and `frames` = longest clip,
+ * `name` and `note` are shown through `t`: names that are not a key of i18n.js stay as they are.
  * `side` = longest side worth sending, `enlarge` = fill that side even when the crop is smaller.
  */
 export const NETWORKS = {
-  x: { name: 'X', gif: { max: 15, side: 1280, frames: 350 }, mp4: { max: 512, side: 1280, seconds: 140, note: 'without Premium' } },
-  discord: { name: 'Discord', gif: { max: 20 }, mp4: { max: 20, note: 'without Nitro' } },
+  x: { name: 'X', gif: { max: 15, side: 1280, frames: 350 }, mp4: { max: 512, side: 1280, seconds: 140, note: 'net.noPremium' } },
+  discord: { name: 'Discord', gif: { max: 20 }, mp4: { max: 20, note: 'net.noNitro' } },
   bluesky: { name: 'Bluesky', mp4: { max: 300, side: 1920, seconds: 600 } },
   reddit: { name: 'Reddit', gif: { max: 20 }, mp4: { max: 1000, side: 1920, seconds: 900 } },
   shorts: { name: 'YouTube Shorts', aspect: '9:16', mp4: { side: 1920, enlarge: true, seconds: 180 } },
   tiktok: { name: 'TikTok', aspect: '9:16', mp4: { max: 1000, side: 1920, enlarge: true, seconds: 600 } },
   reels: { name: 'Instagram Reels', aspect: '9:16', mp4: { side: 1920, enlarge: true, seconds: 180 } },
-  steam: { name: 'Steam page', gif: { max: 5, note: 'all the images of the page together: 15 MB' } },
-  itch: { name: 'itch.io page', gif: { max: 3, width: 560 } },
+  steam: { name: 'net.steam', gif: { max: 5, note: 'net.steamPage' } },
+  itch: { name: 'net.itch', gif: { max: 3, width: 560 } },
 };
 
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -278,19 +279,19 @@ export function networkSettings(id, format, crop, width = 0) {
   return set;
 }
 
-/** "Up to 512 MB and 2:20, without Premium." */
-export function networkLimits(id, format) {
+/** "Up to 512 MB and 2:20, without Premium." `t` gives the texts, here and below. */
+export function networkLimits(id, format, t) {
   const p = NETWORKS[id]?.[format];
   if (!p) return '';
-  const limits = [p.max && (p.max >= 1000 ? `${p.max / 1000} GB` : `${p.max} MB`), p.seconds && formatTime(p.seconds, 0), p.frames && `${p.frames} frames`].filter(Boolean);
-  return `Up to ${limits.join(' and ')}${p.note ? `, ${p.note}` : ''}.`;
+  const limits = [p.max && (p.max >= 1000 ? `${p.max / 1000} GB` : `${p.max} MB`), p.seconds && formatTime(p.seconds, 0), p.frames && t('frames', p.frames)].filter(Boolean);
+  return t('limits', limits, p.note && t(p.note));
 }
 
 /** Warning when the clip is too long for the place, or ''. */
-export function networkTooLong(id, format, seconds, fps) {
-  const p = NETWORKS[id]?.[format], name = NETWORKS[id]?.name;
-  if (p?.seconds && seconds > p.seconds + 0.05) return `${name} takes up to ${formatTime(p.seconds, 0)} and this clip lasts ${formatTime(seconds, 0)}.`;
-  if (p?.frames && seconds * fps > p.frames + 1) return `${name} takes GIFs of up to ${p.frames} frames: ${(p.frames / fps).toFixed(1)} s at this frame rate.`;
+export function networkTooLong(id, format, seconds, fps, t) {
+  const p = NETWORKS[id]?.[format], name = p && t(NETWORKS[id].name);
+  if (p?.seconds && seconds > p.seconds + 0.05) return t('tooLong', name, formatTime(p.seconds, 0), formatTime(seconds, 0));
+  if (p?.frames && seconds * fps > p.frames + 1) return t('tooManyFrames', name, p.frames, (p.frames / fps).toFixed(1));
   return '';
 }
 

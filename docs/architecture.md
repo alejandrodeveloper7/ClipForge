@@ -22,6 +22,7 @@ ClipForge.exe (Rust, Tauri 2)             WebView2 window (src/)
 | Planning | `src/plan.js` | Times, probe parsing, crop math, ffmpeg arguments, size search steps | Touch DOM, Tauri or files |
 | Encoding | `src/encoder.js` | Run jobs in order through `io`, clean up temp files, `TooBig` | Touch DOM or Tauri |
 | Platform | `src/host.js` | Tauri commands and dialogs, or the dev server | Hold app state |
+| Common base | `src/common/`, `src/setup.js`, `src/i18n.js` | Settings, languages, color, new versions | Know about videos; be edited for one app |
 | App / UI | `src/app.js` | State `S`, player, timeline, crop, settings, export | Build ffmpeg arguments |
 | Dev only | `scripts/` | Same commands in Node for tests and `npm run dev` | Ship |
 
@@ -42,9 +43,9 @@ ClipForge.exe (Rust, Tauri 2)             WebView2 window (src/)
 
 ## File layout
 ```
-src/            index.html, styles.css, app.js, host.js, encoder.js, plan.js
+src/            index.html, styles.css, app.js, host.js, encoder.js, plan.js, i18n.js, setup.js, common/ (shared by several apps)
 src-tauri/      Cargo.toml, Cargo.lock, build.rs, tauri.conf.json, windows-app-manifest.xml, capabilities/, icons/, src/main.rs
-tests/          plan.test.mjs (pure), encoder.test.mjs (real ffmpeg, generated video)
+tests/          plan.test.mjs (pure), encoder.test.mjs (real ffmpeg, generated video), common.test.mjs, ui/run.mjs
 scripts/        node-host.mjs, dev-server.mjs, cross-windows-gnu.toml, notices.mjs, demo/ (README images)
 docs/images/    hero.gif, screenshot.png
 packaging/      README.txt (goes into the zip)

@@ -52,7 +52,7 @@ async function renderGif(io, job, s, max, out, onProgress, onNote) {
   for (let i = 0; i < 6; i++) {
     const used = shrinkGif(s, job.crop, share);
     const file = io.temp(`try-${++serial}.gif`);
-    if (max && onNote) onNote(i ? `Adjusting to the size limit, try ${i + 1}` : 'Encoding');
+    if (max && onNote) onNote(...(i ? ['adjustingTry', i + 1] : ['encoding']));
     let size;
     try { size = await encodeGif(io, job, used, file, onProgress); } catch (e) { await io.remove(file); if (best) await io.remove(best.file); throw e; }
     const fits = !max || size <= max;
@@ -73,7 +73,7 @@ async function renderMp4(io, job, s, max, out, onProgress, onNote) {
   const done = async (used) => ({ path: out, size: await io.size(out), ...outSize(job.crop, used.width, used.enlarge), fps: used.fps || job.fps });
   await io.run(mp4Args(job, s, out), { duration: clip(job), onProgress: part(onProgress, 0, max ? 0.34 : 1) });
   if (!max || (await io.size(out)) <= max) return done(s);
-  if (onNote) onNote('Adjusting to the size limit');
+  if (onNote) onNote('adjusting');
   for (const safety of [0.97, 0.9, 0.8]) {
     const plan = mp4Plan(job, s, max, safety);
     if (!plan.possible) throw new TooBig((max * 8 * 0.9) / 1000 / (80 + plan.audio));
@@ -90,7 +90,7 @@ async function renderMp4(io, job, s, max, out, onProgress, onNote) {
 /**
  * job = {path, w, h, fps, audio, parts, crop, logo?}; settings = {format, width, enlarge, fps, colors, dither, audio}.
  * parts = [[start, end], ...]; logo = {path, w, h, corner, size, opacity}.
- * max = bytes, 0 = no limit. Resolves to {path, size, w, h, fps}; throws TooBig when nothing fits.
+ * onNote(key, ...values) = a text of i18n.js. max = bytes, 0 = no limit. Resolves to {path, size, w, h, fps}; throws TooBig when nothing fits.
  */
 export function render(io, job, settings, max, out, { onProgress, onNote } = {}) {
   return (settings.format === 'gif' ? renderGif : renderMp4)(io, job, settings, max, out, onProgress, onNote);

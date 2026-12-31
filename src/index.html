@@ -5,17 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClipForge</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="common/common.css">
 </head>
 <body>
 <header class="toolbar">
   <div class="brand"><span class="logo"></span>ClipForge</div>
-  <button id="btnOpen" title="Open a video (Ctrl+O)"><i class="ic ic-open"></i>Open video</button>
+  <button id="btnOpen" data-t-title="openTip" title="Open a video (Ctrl+O)"><i class="ic ic-open"></i><span data-t="open">Open video</span></button>
   <div class="file-info"><span class="nm" id="fileName"></span><span class="sz" id="fileMeta"></span></div>
   <div class="spacer"></div>
   <div class="seg" id="viewSeg" hidden>
-    <button data-v="source" class="on">Source</button>
-    <button data-v="result" title="The file as it will be exported, in a loop">Result</button>
+    <button data-v="source" class="on" data-t="source">Source</button>
+    <button data-v="result" data-t-title="resultTip" title="The file as it will be exported, in a loop" data-t="result">Result</button>
   </div>
+  <button class="icon" id="btnSettings" data-t-title="base.settings" title="Settings"><i class="ic ic-settings"></i></button>
+  <button class="primary" id="btnUpdate" hidden></button>
 </header>
 
 <main class="layout">
@@ -33,38 +36,38 @@
       <div class="empty" id="empty">
         <div class="drop-card" id="dropCard">
           <div class="drop-icon"></div>
-          <h2>Drop a video</h2>
-          <p>or <a href="#" id="emptyBrowse">browse for one</a></p>
-          <p class="small">MP4, MKV, MOV, WebM, AVI… from OBS, Unity Recorder, Kdenlive or your phone</p>
+          <h2 data-t="dropHere">Drop a video</h2>
+          <p><span data-t="or">or</span> <a href="#" id="emptyBrowse" data-t="browse">browse for one</a></p>
+          <p class="small" data-t="formats">MP4, MKV, MOV, WebM, AVI… from OBS, Unity Recorder, Kdenlive or your phone</p>
         </div>
       </div>
       <div class="loading-note" id="loadingNote" hidden><span class="spinner on"></span><span id="loadingText"></span></div>
-      <div class="drop-overlay" id="dropOverlay"><div>Drop to open</div></div>
+      <div class="drop-overlay" id="dropOverlay"><div data-t="dropOpen">Drop to open</div></div>
     </div>
     <div class="editor" id="editor">
       <div class="transport">
-        <button class="icon" id="btnPlay" title="Play the selection in a loop (Space)"><i class="ic ic-play"></i></button>
+        <button class="icon" id="btnPlay" data-t-title="playTip" title="Play the selection in a loop (Space)"><i class="ic ic-play"></i></button>
         <span class="time" id="now">0:00.00</span>
         <div class="tb-sep"></div>
-        <button id="btnIn" title="Start the clip here (I)">Set start</button>
-        <input id="inTime" class="t" spellcheck="false" aria-label="Clip start" title="Start of the clip">
-        <span class="dim">to</span>
-        <input id="outTime" class="t" spellcheck="false" aria-label="Clip end" title="End of the clip">
-        <button id="btnOut" title="End the clip here (O)">Set end</button>
-        <button id="btnAdd" title="Select one more part of the video. The clip plays all of them in a row (N)">Add part</button>
+        <button id="btnIn" data-t-title="setInTip" title="Start the clip here (I)" data-t="setIn">Set start</button>
+        <input id="inTime" class="t" spellcheck="false" data-t-aria-label="inTip" data-t-title="inTip" title="Start of the clip">
+        <span class="dim" data-t="to">to</span>
+        <input id="outTime" class="t" spellcheck="false" data-t-aria-label="outTip" data-t-title="outTip" title="End of the clip">
+        <button id="btnOut" data-t-title="setOutTip" title="End the clip here (O)" data-t="setOut">Set end</button>
+        <button id="btnAdd" data-t-title="addPartTip" title="Select one more part of the video. The clip plays all of them in a row (N)" data-t="addPart">Add part</button>
         <span class="sz" id="clipLen"></span>
         <div class="spacer"></div>
-        <button id="btnZoomSel" title="Zoom the timeline to the selection (Z). The wheel also zooms.">Zoom to clip</button>
-        <button id="btnZoomAll" title="Show the whole video in the timeline">Whole video</button>
-        <button id="btnSelAll" title="Select the whole video (Ctrl+A)">Select all</button>
+        <button id="btnZoomSel" data-t-title="zoomClipTip" title="Zoom the timeline to the selection (Z). The wheel also zooms." data-t="zoomClip">Zoom to clip</button>
+        <button id="btnZoomAll" data-t-title="zoomAllTip" title="Show the whole video in the timeline" data-t="zoomAll">Whole video</button>
+        <button id="btnSelAll" data-t-title="selectAllTip" title="Select the whole video (Ctrl+A)" data-t="selectAll">Select all</button>
       </div>
-      <div class="timeline" id="timeline" title="Wheel: zoom. Right-drag: move along the video. Shift-drag: select another part.">
+      <div class="timeline" id="timeline" data-t-title="timelineTip" title="Wheel: zoom. Right-drag: move along the video. Shift-drag: select another part.">
         <div class="strip-box"><canvas id="strip"></canvas></div>
         <div id="shades"></div>
         <div id="sels"></div>
         <div class="playhead" id="playhead"></div>
       </div>
-      <div class="overview" id="overview" title="The whole video. Drag the box to move the zoomed part.">
+      <div class="overview" id="overview" data-t-title="overviewTip" title="The whole video. Drag the box to move the zoomed part.">
         <span id="ovParts"></span><i class="ov-head" id="ovHead"></i><i class="ov-view" id="ovView"></i>
       </div>
       <div class="ruler"><span id="viewA"></span><span class="zoom-note" id="zoomNote"></span><span id="viewB"></span></div>
@@ -74,48 +77,48 @@
   <aside class="panel right" id="panel">
     <div class="scroll">
       <div class="card">
-        <div class="card-title">Share on</div>
-        <div class="srow"><select id="net" title="Sets the size and the limits of that place"><option value="">Anywhere</option></select></div>
+        <div class="card-title" data-t="shareOn">Share on</div>
+        <div class="srow"><select id="net" data-t-title="shareTip" title="Sets the size and the limits of that place"><option value="" data-t="anywhere">Anywhere</option></select></div>
         <div class="sz" id="netNote" hidden></div>
       </div>
       <div class="card">
-        <div class="card-title">Format</div>
-        <div class="seg wide" id="formatSeg"><button data-f="gif">GIF</button><button data-f="mp4" title="Short video, with sound">MP4</button></div>
+        <div class="card-title" data-t="format">Format</div>
+        <div class="seg wide" id="formatSeg"><button data-f="gif">GIF</button><button data-f="mp4" data-t-title="mp4Tip" title="Short video, with sound">MP4</button></div>
       </div>
       <div class="card">
-        <div class="card-title">Area</div>
+        <div class="card-title" data-t="area">Area</div>
         <div class="seg wide" id="aspectSeg">
-          <button data-a="full" title="The whole image">Full</button><button data-a="free" title="Any rectangle: drag it on the video">Free</button>
-          <button data-a="16:9">16:9</button><button data-a="1:1">1:1</button><button data-a="9:16" title="Vertical, for shorts">9:16</button>
+          <button data-a="full" data-t-title="fullTip" title="The whole image" data-t="full">Full</button><button data-a="free" data-t-title="freeTip" title="Any rectangle: drag it on the video" data-t="free">Free</button>
+          <button data-a="16:9">16:9</button><button data-a="1:1">1:1</button><button data-a="9:16" data-t-title="verticalTip" title="Vertical, for shorts">9:16</button>
         </div>
       </div>
       <div class="card">
-        <div class="card-title">Quality</div>
-        <div class="srow"><span class="lab">Width</span><select id="width"></select></div>
-        <div class="srow"><span class="lab">Frame rate</span><select id="fps"></select></div>
-        <div class="srow" data-only="gif"><span class="lab">Colors</span><select id="colors"><option>256</option><option>128</option><option>64</option><option>32</option></select></div>
-        <div class="srow" data-only="gif"><span class="lab" title="How missing colors are simulated">Dithering</span>
-          <select id="dither"><option value="smooth">Smooth</option><option value="pattern">Pattern (often smaller)</option><option value="off">Off (flat art)</option></select></div>
-        <label class="check" data-only="mp4"><input type="checkbox" id="audio"> Keep the sound</label>
+        <div class="card-title" data-t="quality">Quality</div>
+        <div class="srow"><span class="lab" data-t="width">Width</span><select id="width"></select></div>
+        <div class="srow"><span class="lab" data-t="fps">Frame rate</span><select id="fps"></select></div>
+        <div class="srow" data-only="gif"><span class="lab" data-t="colors">Colors</span><select id="colors"><option>256</option><option>128</option><option>64</option><option>32</option></select></div>
+        <div class="srow" data-only="gif"><span class="lab" data-t-title="ditherTip" title="How missing colors are simulated" data-t="dither">Dithering</span>
+          <select id="dither"><option value="smooth" data-t="smooth">Smooth</option><option value="pattern" data-t="pattern">Pattern (often smaller)</option><option value="off" data-t="off">Off (flat art)</option></select></div>
+        <label class="check" data-only="mp4"><input type="checkbox" id="audio"> <span data-t="sound">Keep the sound</span></label>
       </div>
       <div class="card">
-        <div class="card-title">Maximum size</div>
-        <div class="srow"><select id="max"><option value="0">No limit</option><option value="3">3 MB</option><option value="5">5 MB</option><option value="10">10 MB</option><option value="20">20 MB</option><option value="custom">Other…</option></select>
+        <div class="card-title" data-t="maxSize">Maximum size</div>
+        <div class="srow"><select id="max"><option value="0" data-t="noLimit">No limit</option><option value="3">3 MB</option><option value="5">5 MB</option><option value="10">10 MB</option><option value="20">20 MB</option><option value="custom" data-t="other">Other…</option></select>
           <span class="inline" id="customMax" hidden><input id="maxMB" type="number" min="0.1" step="0.5" value="8"> MB</span></div>
-        <div class="sz">Quality goes down only as much as needed.</div>
+        <div class="sz" data-t="maxHint">Quality goes down only as much as needed.</div>
       </div>
       <div class="card">
-        <div class="card-title">Logo</div>
-        <label class="check"><input type="checkbox" id="logoOn"> Add my logo</label>
+        <div class="card-title" data-t="logo">Logo</div>
+        <label class="check"><input type="checkbox" id="logoOn"> <span data-t="addLogo">Add my logo</span></label>
         <div class="rows" id="logoRows" hidden>
-          <div class="srow"><span class="lab">Image</span><span class="nm grow" id="logoName"></span><button id="btnLogo">Change</button></div>
-          <div class="srow"><span class="lab">Corner</span><select id="logoCorner"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option></select></div>
-          <div class="srow"><span class="lab">Size</span><select id="logoSize"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div>
-          <div class="srow"><span class="lab">Opacity</span><select id="logoOpacity"><option value="1">100 %</option><option value="0.75">75 %</option><option value="0.5">50 %</option></select></div>
+          <div class="srow"><span class="lab" data-t="image">Image</span><span class="nm grow" id="logoName"></span><button id="btnLogo" data-t="change">Change</button></div>
+          <div class="srow"><span class="lab" data-t="corner">Corner</span><select id="logoCorner"><option value="br" data-t="br">Bottom right</option><option value="bl" data-t="bl">Bottom left</option><option value="tr" data-t="tr">Top right</option><option value="tl" data-t="tl">Top left</option></select></div>
+          <div class="srow"><span class="lab" data-t="size">Size</span><select id="logoSize"><option value="small" data-t="small">Small</option><option value="medium" data-t="medium">Medium</option><option value="large" data-t="large">Large</option></select></div>
+          <div class="srow"><span class="lab" data-t="opacity">Opacity</span><select id="logoOpacity"><option value="1">100 %</option><option value="0.75">75 %</option><option value="0.5">50 %</option></select></div>
         </div>
       </div>
       <div class="card" id="exportsCard" hidden>
-        <div class="card-title">Exported</div>
+        <div class="card-title" data-t="exported">Exported</div>
         <div class="exports" id="exports"></div>
       </div>
     </div>
@@ -124,9 +127,9 @@
       <div class="note" id="note" hidden></div>
       <div class="progress" id="progress" hidden><div class="bar"><div id="bar"></div></div><span class="sz" id="progressText"></span></div>
       <div class="actions">
-        <button id="btnPreview" title="Make the file and play it here before saving (Ctrl+P)">Preview</button>
-        <button id="btnExport" class="primary" title="Save the clip (Ctrl+E)"><i class="ic ic-export"></i>Export</button>
-        <button id="btnCancel" hidden>Cancel</button>
+        <button id="btnPreview" data-t-title="previewTip" title="Make the file and play it here before saving (Ctrl+P)" data-t="preview">Preview</button>
+        <button id="btnExport" class="primary" data-t-title="exportTip" title="Save the clip (Ctrl+E)"><i class="ic ic-export"></i><span data-t="export">Export</span></button>
+        <button id="btnCancel" hidden data-t="cancel">Cancel</button>
       </div>
     </div>
   </aside>
