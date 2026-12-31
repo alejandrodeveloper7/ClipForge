@@ -32,7 +32,7 @@ Helpers: `ffmpeg_path`, `command` (no console window), `work_dir`, `in_work_dir`
 | Name | Purpose |
 |---|---|
 | `src/common/` | The same folder in several apps, see its `README.md`: `core.js` (pure), `texts.js`, `base.js` (`createBase`), `dialog.js` (`wireBase`), `common.css` |
-| `src/setup.js` | `REPO`, `base`, `say(key, ...args)`, `onBaseChange(fn)` |
+| `src/setup.js` | `GREYS` (variables that follow the background color), `REPO`, `base`, `say(key, ...args)`, `onBaseChange(fn)` |
 | `src/i18n.js` | `TEXTS`. One table with [English, Spanish] per key. Places and their notes are `net.*` |
 | `.github/ISSUE_TEMPLATE/` | Forms for bugs and ideas |
 
