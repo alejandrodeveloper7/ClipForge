@@ -39,3 +39,7 @@ test('the window may only load its own files and ask GitHub for versions', () =>
   assert.match(csp, /default-src 'self'/); assert.deepEqual(csp.match(/https:\/\/[^\s;]+/g), ['https://api.github.com']);
   if (map) assert.ok(csp.includes(`'sha256-${createHash('sha256').update(map).digest('base64')}'`), 'hash of the import map');
 });
+test('the license has the Commons Clause and the whole MIT text', () => {
+  const text = read('LICENSE');
+  for (const part of ['Commons Clause', 'Software: ClipForge', 'Permission is hereby granted, free of charge', 'THE SOFTWARE IS PROVIDED "AS IS"']) assert.ok(text.includes(part), part);
+});

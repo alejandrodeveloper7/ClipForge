@@ -11,6 +11,10 @@ H.264 needs even sizes and rounding 405 to 406 resampled the whole image. At ori
 The first pass writes to `null`, which keeps every frame, and the second to MP4, which may add or drop one. With joined parts they
 differed and x264 stopped. Both passes now use `-fps_mode vfr`. ffmpeg 6 hangs on that error; the bundled 8.1 passed by luck.
 
+**M-004 · The new LICENSE lost the MIT text**
+The Commons Clause was added on top of a copy cut too short, so the file ended before the MIT text it refers to. A test now looks
+for both parts.
+
 ## Inherited from HueGroups and MapForge (same stack)
 - Build with MSVC on CI so `WebView2Loader.dll` is linked statically.
 - FileDescription is only set by the rcedit step in CI; tauri-build ignores it.
